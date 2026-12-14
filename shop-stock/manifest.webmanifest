@@ -1,0 +1,21 @@
+{
+  "name": "Shop stock",
+  "short_name": "Shop stock",
+  "description": "Stock and buying prices for the shop: sales, deliveries, counts, price changes and spoken entries.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Speak an entry", "short_name": "Speak", "url": "./#speak", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Record a sale", "short_name": "Sold", "url": "./#sold", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Drafts to check", "short_name": "Drafts", "url": "./#drafts", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ]
+}
