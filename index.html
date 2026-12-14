@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Shop stock</title>
+<meta name="description" content="Stock and buying prices for the shop: record sales, deliveries, counts and price changes.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10191e" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Shop stock">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+/* Sizes are in rem so the app grows with the phone's font and display size settings without breaking. */
+:root{color-scheme:light dark;--bg:#fff;--ink:#121212;--mut:#56636d;--red:#d4110a;--sl:#2b6a88;--amb:#8a5a00;--pan:#e9f0f3;--line:#cfdae0;--ok:#1d7a4c;--navh:4.5rem;
+  --serif:Georgia,"Noto Serif","Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#10191e;--ink:#edf2f4;--mut:#a3b4be;--red:#ff5a4f;--sl:#86bdd8;--amb:#f0b450;--pan:#1a2a33;--line:#2e434e;--ok:#5fd39a}}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:1.0625rem/1.45 var(--sans);overflow-x:hidden;overflow-wrap:anywhere}
+h1,h2,h3{font-family:var(--serif);font-weight:700;line-height:1.12;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:3rem;border-radius:.75rem;border:1px solid var(--line);background:var(--bg);padding:.5rem min(1rem,3.5vw);font-weight:650;line-height:1.2;overflow-wrap:break-word}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{min-height:3rem;font-size:1.0625rem;border:1px solid var(--line);border-radius:.75rem;background:var(--bg);padding:.5rem .75rem;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--sl)}
+textarea{resize:vertical;line-height:1.4}
+:focus-visible{outline:3px solid var(--sl);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:.5rem;padding:max(.25rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) .25rem max(1rem,env(safe-area-inset-left));min-height:3.5rem;background:var(--bg);border-bottom:1px solid var(--line)}
+#top .tab{width:.6rem;height:1.6rem;background:var(--red);flex:none}
+#title{font-size:min(1.35rem,5.8vw);flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.back{border:0;background:none;padding:.25rem .5rem .25rem 0;display:flex;align-items:center;gap:.25rem;font-size:min(1.05rem,4.6vw);color:var(--sl);flex:none}
+.back svg{width:1.4rem;height:1.4rem;flex:none}
+@media (max-width:420px){.back span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
+.sync{max-width:34%;overflow:hidden;text-overflow:ellipsis;border:0;background:none;padding:.25rem;min-height:2.75rem;font-size:min(.8125rem,3.3vw);font-weight:500;color:var(--mut);display:flex;align-items:center;gap:.35rem;flex:none;white-space:nowrap}
+.sync::before{content:"";width:.6rem;height:.6rem;border-radius:50%;background:var(--mut);flex:none}
+.sync.on::before{background:var(--ok)}.sync.bad::before{background:var(--red)}.sync.busy::before{background:var(--sl)}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:var(--bg);border-top:1px solid var(--line);padding:.25rem max(.25rem,env(safe-area-inset-right)) max(.35rem,env(safe-area-inset-bottom)) max(.25rem,env(safe-area-inset-left))}
+#nav button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:.1rem;padding:.3rem .1rem;color:var(--mut);font-size:min(.8125rem,3.6vw);font-weight:600;min-height:3.25rem}
+#nav svg{width:min(1.6rem,8vw);height:min(1.6rem,8vw)}
+#nav button[aria-current=page]{color:var(--ink)}#nav button[aria-current=page] svg{color:var(--red)}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#screen{max-width:46rem;margin:0 auto;padding:1rem max(min(1rem,4vw),env(safe-area-inset-right)) calc(var(--navh) + 1.5rem) max(min(1rem,4vw),env(safe-area-inset-left))}
+body.nonav #screen{padding-bottom:2rem}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--navh) + .75rem);z-index:20;background:var(--ink);color:var(--bg);border-radius:.85rem;padding:.6rem .6rem .6rem 1rem;display:flex;align-items:center;gap:.75rem;width:max-content;max-width:calc(100% - 1.5rem);box-shadow:0 .4rem 1.5rem #0005}
+#toast button{background:transparent;color:inherit;border-color:currentColor;min-height:2.75rem;flex:none}
+body.nonav #toast{bottom:1rem}
+</style>
+<header id="top"><button id="back" class="back" data-act="back" hidden aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg><span>Back</span></button><span class="tab" id="tabmark"></span><h1 id="title">Shop stock</h1><button id="sync" class="sync" data-act="refresh" hidden>…</button></header>
+<main id="screen" aria-live="polite"><p style="color:var(--mut)">Loading…</p></main>
+<nav id="nav" aria-label="Sections" hidden>
+<button data-act="tab" data-v="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-6h4v6"/></svg>Home</button>
+<button data-act="tab" data-v="products"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10"/></svg>Products</button>
+<button data-act="tab" data-v="history"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
+</nav>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<datalist id="catlist"></datalist><datalist id="sups"></datalist>
+
+<style>
+/* building blocks used on every screen */
+.h2{font-size:min(2.25rem,8.5vw);margin:.25rem 0 .35rem}
+.sub{color:var(--mut);margin:0 0 1rem}
+.hint{font-size:.9375rem;color:var(--mut);margin:.25rem 0 .75rem}
+.empty{color:var(--mut);margin:.75rem 0}
+.stack{display:grid;gap:1rem}
+.card{background:var(--pan);border-radius:1rem;padding:min(1rem,4vw);display:grid;gap:.75rem}
+.card h3{font-size:1.3rem}
+.big{min-height:3.5rem;font-size:1.125rem;width:100%}
+.pri{background:var(--red);border-color:var(--red);color:#fff}
+.sec{background:var(--sl);border-color:var(--sl);color:#fff}
+.ghost{background:transparent}
+.danger{color:var(--red);border-color:var(--red);background:transparent}
+.row2{display:flex;gap:.5rem;flex-wrap:wrap}.row2>*{flex:1 1 9rem}
+.fld{display:grid;gap:.35rem}.fld>span{font-weight:650;font-size:.9375rem}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.75rem}
+.chips{display:flex;gap:.4rem;flex-wrap:wrap}
+.chip{border-radius:999px;font-weight:550;min-height:2.75rem;padding:.35rem .9rem}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.sugg{border:2px solid var(--ok)}
+.chip i{font-style:normal;opacity:.65;margin-left:.3rem}
+.li{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem;width:100%;padding:.75rem 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;text-align:left;font-weight:400;min-height:3.5rem}
+.li .pn{flex:1 1 11rem}.li .pn b{display:block;font-weight:650;line-height:1.3}.li .pn small{color:var(--mut);font-size:.875rem;display:block}
+.li .rt{margin-left:auto;text-align:right;flex:0 1 auto}.li .rt b{display:block;font-family:var(--serif);font-size:min(1.2rem,5.5vw);overflow-wrap:normal}
+.bd{display:inline-block;font-size:.8125rem;font-weight:650;padding:.1rem .5rem;border-radius:999px;white-space:nowrap}
+.bd.ok{background:var(--pan)}.bd.low{border:2px solid var(--red);color:var(--red)}.bd.out{background:var(--red);color:#fff}.bd.none{color:var(--mut);border:1px dashed var(--mut)}
+.warn{border:2px solid var(--red);border-radius:.85rem;padding:.75rem;display:grid;gap:.5rem}.warn p{margin:0}
+.note{border:2px solid var(--amb);border-radius:.85rem;padding:.75rem;display:grid;gap:.5rem}.note p{margin:0}
+.okbox{border:2px solid var(--ok);border-radius:.85rem;padding:.75rem}
+.step{display:grid;grid-template-columns:min(3.75rem,18vw) minmax(0,1fr) min(3.75rem,18vw);gap:.5rem}
+.step button{font-size:1.6rem;padding:0}
+.step input{text-align:center;font-size:min(2rem,7vw);font-weight:750;-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.money{display:flex;align-items:center;gap:.4rem}.money b{font-size:1.6rem}
+.money input{font-size:min(2rem,7vw);font-weight:750}
+.up{color:var(--red)}.dn{color:var(--ok)}
+.tag{flex:none;font-size:.75rem;font-weight:750;padding:.15rem .5rem;border-radius:999px;background:var(--pan)}
+.t-Sold{background:var(--red);color:#fff}.t-Received{background:var(--sl);color:#fff}.t-Counted{background:var(--ink);color:var(--bg)}.t-Price{background:var(--amb);color:#fff}
+.gone b{text-decoration:line-through;color:var(--mut)}
+.sticky{position:sticky;bottom:calc(var(--navh) + .25rem);background:var(--bg);padding:.6rem 0;border-top:1px solid var(--line);z-index:3}
+</style>
+
+<style>
+/* home */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));gap:.75rem;margin:.25rem 0 1rem}
+.tile{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:.75rem;min-height:7.5rem;padding:min(1rem,4vw);border-radius:1.1rem;text-align:left;border:0;color:#fff}
+.tile svg{width:min(2.1rem,10vw);height:min(2.1rem,10vw);flex:none}
+.tile b{font-size:min(1.45rem,8vw);line-height:1.1;display:block;overflow-wrap:normal}.tile small{font-weight:500;font-size:min(.875rem,4.4vw);opacity:.9;display:block}
+.t1{background:var(--red)}.t2{background:var(--sl)}.t3{background:#1f2a30}.t4{background:#8a5a00}
+@media (prefers-color-scheme:dark){.t3{background:#33454f}.t4{background:#7a5000}}
+.alerts{display:grid;gap:.5rem;margin:0 0 1rem}
+.alert{display:flex;align-items:center;gap:.75rem;text-align:left;background:var(--pan);border:0;border-radius:.9rem;padding:.75rem 1rem;font-weight:500}
+.alert b{font-family:var(--serif);font-size:min(1.5rem,7vw);flex:none;min-width:2.2rem}
+.alert span{flex:1}.alert .chev{width:1.2rem;height:1.2rem;flex:none;color:var(--mut)}
+.alert.red b{color:var(--red)}.alert.amb b{color:var(--amb)}.alert.ok b{color:var(--ok)}
+/* sign in */
+.lock{max-width:28rem;margin:0 auto;display:grid;gap:1rem;padding-top:1rem}
+.lock .fp{width:5rem;height:5rem;color:var(--sl);justify-self:center}
+.lock input{font-size:1.25rem;min-height:3.5rem}
+.lock .pin{letter-spacing:.35em;text-align:center}
+/* product */
+.pc{display:grid;gap:.25rem}.pc .cat{color:var(--sl);font-weight:650;font-size:.9375rem}
+.pc h2{font-size:min(2.1rem,7.5vw)}
+.nums{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;margin-top:.35rem}
+.nums div{display:grid}.nums b{font-family:var(--serif);font-size:min(2.6rem,10vw);line-height:1.05;overflow-wrap:normal}.nums span{color:var(--mut);font-size:.875rem}
+.nums b.out,.nums b.low{color:var(--red)}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:.5rem}
+.acts button{min-height:3.5rem;font-size:1.05rem}
+.ph{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.25rem .75rem;padding:.55rem 0;border-top:1px solid var(--line);font-size:.9375rem}.ph span:last-child{color:var(--mut)}
+.done{display:grid;gap:1rem;text-align:center;padding-top:1rem}
+.done .tick{width:4.5rem;height:4.5rem;color:var(--ok);justify-self:center}
+.done h2{font-size:min(2.2rem,9vw)}
+.cath{font-size:1.25rem;margin:1.25rem 0 .1rem}
+.cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.5rem}
+.cats button{text-align:left;font-weight:600;display:flex;justify-content:space-between;gap:.5rem;align-items:center}
+.cats button i{font-style:normal;color:var(--mut);font-weight:500}
+.crow{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;padding:.6rem 0;border-top:1px solid var(--line)}
+.crow .pn{flex:1 1 10rem}.crow .pn b{display:block;font-weight:650;line-height:1.3}.crow .pn small{color:var(--mut);font-size:.875rem}
+.crow input{width:min(6.5rem,28vw);flex:none;margin-left:auto;text-align:center;font-size:1.3rem;font-weight:750}
+.crow input:not(:placeholder-shown){border:2px solid var(--sl)}
+.fix{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.fix button{min-height:2.75rem;border-radius:999px;padding:.3rem .8rem;font-weight:600}
+.fix s{color:var(--mut)}
+.speak{display:flex;align-items:center;justify-content:center;gap:.75rem;width:100%;min-height:4rem;border-radius:1.1rem;border:2px dashed var(--sl);background:transparent;color:var(--sl);font-size:min(1.2rem,5.6vw);margin:0 0 1rem}
+.speak svg{width:1.8rem;height:1.8rem;flex:none}
+.mic{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;width:min(11rem,60vw);aspect-ratio:1;margin:.5rem auto 1rem;border-radius:50%;border:0;background:var(--sl);color:#fff;font-size:1.05rem}
+.mic svg{width:3rem;height:3rem}
+.mic.on{background:var(--red);box-shadow:0 0 0 .6rem color-mix(in srgb,var(--red) 25%,transparent);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 1.1rem color-mix(in srgb,var(--red) 10%,transparent)}}
+.dline{display:grid;gap:.15rem;padding:.6rem 0;border-top:1px solid var(--line)}.dline b{font-weight:650}
+.ready{color:var(--ok);font-weight:650}.miss{color:var(--red);font-weight:650}
+.draft{border:2px solid var(--line)}.draft.ok{border-color:var(--ok)}
+.draft .heard{font-style:italic;color:var(--mut);margin:0}
+</style>
+
+<script src="config.js"></script>
+<script>
+/* ======== helpers that catch typing mistakes ======== */
+var Smart = (function () {
+  var BRANDS = ['Childcraft', 'Toyzone', 'Allwyn', 'Bhasin', 'Steelcraft', 'Playgro', 'Coche', 'Lusa', 'Simarr', 'Honey bee',
+    'Bhogal', 'Dass', 'Dhara', 'Neco', 'AXN', 'Bigben', 'Kidd', 'Playland', 'Bodygym', 'Mastela', 'Shimano', 'Young wheel', 'B and C'];
+  var VARIANTS = { 'steel craft': 'Steelcraft', 'honeybee': 'Honey bee', 'toy zone': 'Toyzone', 'child craft': 'Childcraft', 'play gro': 'Playgro', 'big ben': 'Bigben', 'b&c': 'B and C', 'b & c': 'B and C' };
+  var BASE = ('cycle tricycle bicycle scooty walker stroller pram swing slide helmet pedal paddle brake chain mudguard seat carrier battery remote ' +
+    'music musical wheel wheels rider horse jeep car bike table chair cradle palna basket bell horn lock pump tyre tube handle grip stand light ' +
+    'lights mirror canopy parental adjustable folding plastic wooden small big medium large jumbo heavy duty deluxe imported local cover bottle ' +
+    'holder mobile pouch indicator speedometer cable kids baby junior senior toy toys game ball pool balls tent house board black white blue pink ' +
+    'green yellow orange purple grey silver golden with without round square double single speed gear frame fork rim alloy steel front rear back ' +
+    'piece pack box rocking rocker bassinet bouncer trampoline suitcase almirah shelf sofa potty feeding tray bather bath tub crib elephant lion ' +
+    'bear rabbit dino tiger panda penguin giraffe puppy horse teddy safety guard spare kit spring saddle reflector sticker charger sprint').split(' ');
+  var CAT_WORDS = {
+    'Almirah': ['almirah'], 'Ball pool': ['ball pool'], 'Bath tub and bather': ['bath tub', 'bather', 'bathtub'], 'Bed table': ['bed table'],
+    'Black board': ['black board', 'blackboard'], 'Carry cot': ['carry cot', 'carrycot'], 'Feeding chair': ['feeding chair', 'high chair'],
+    'Four wheel jeep and cars': ['jeep'], 'Horses': ['horse'], 'Magic Car': ['magic car'], 'Palna': ['palna', 'crib', 'cradle'],
+    'Potty chair': ['potty'], 'Pram and stroller': ['pram', 'stroller'], 'Rhera': ['rhera'], 'Riders': ['rider', 'ride on', 'rideon'],
+    'Scooty': ['scooty'], 'Mix items': [], 'Other': [], 'Six in one': ['six in one', '6 in 1'], 'Slides and combos': ['slide'], 'Swings': ['swing', 'jhoola'],
+    'Table chair': ['table chair'], 'Tent House': ['tent'], 'Tricycles': ['tricycle'], 'Walkers': ['walker'], 'Cycles': ['cycle', 'bicycle']
+  };
+  var KEEP_CATS = ['Playgro', 'Mastela', 'Cycle metal parts', 'Cycle plastic parts and accessories'];
+  var STOP = { and: 1, with: 1, the: 1, for: 1, w: 1, o: 1, by: 1, no: 1, of: 1, in: 1, a: 1 };
+  function lower(s) { return String(s || '').toLowerCase(); }
+  function words(s) { return lower(s).replace(/[^a-z0-9"'.]+/g, ' ').split(' ').filter(Boolean); }
+  function letters(s) { return lower(s).match(/[a-z]+/g) || []; }
+  function rx(s) { return s.replace(/[.*+?^${}()|[\]\\&]/g, '\\$&'); }
+  function has(name, phrase) { return new RegExp('(^|[^a-z])' + rx(phrase) + 's?($|[^a-z])').test(lower(name)); }
+  function tidy(s) {
+    var t = String(s || '').replace(/\s+/g, ' ').trim();
+    t = t.replace(/(\d+(?:\.\d+)?)\s*(?:inch(?:es)?|in\.|''|”|“)(?![a-z])/gi, '$1"').replace(/(\d)\s+"/g, '$1"');
+    Object.keys(VARIANTS).forEach(function (v) { t = t.replace(new RegExp('(^|[^a-z])' + rx(v) + '(?![a-z])', 'gi'), function (m, p) { return p + VARIANTS[v]; }); });
+    BRANDS.forEach(function (b) { t = t.replace(new RegExp('(^|[^a-z])' + rx(b) + '(?![a-z])', 'gi'), function (m, p) { return p + b; }); });
+    return t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+  }
+  function dist(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    var d = [], i, j;
+    for (i = 0; i <= a.length; i++) d[i] = [i];
+    for (j = 0; j <= b.length; j++) d[0][j] = j;
+    for (i = 1; i <= a.length; i++) {
+      var best = 99;
+      for (j = 1; j <= b.length; j++) {
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+        best = Math.min(best, d[i][j]);
+      }
+      if (best > max) return max + 1;
+    }
+    return d[a.length][b.length];
+  }
+  function vocab(products) {
+    var v = {};
+    function add(w, n) { if (w.length >= 3) v[w] = (v[w] || 0) + n; }
+    products.forEach(function (p) { letters(p.n).forEach(function (w) { add(w, 1); }); letters(p.c).forEach(function (w) { add(w, 1); }); });
+    BASE.forEach(function (w) { add(w, 2); });
+    BRANDS.forEach(function (b) { letters(b).forEach(function (w) { add(w, 3); }); });
+    return v;
+  }
+  function spelling(name, V) {
+    var out = [], seen = {};
+    letters(name).forEach(function (w) {
+      if (w.length < 4 || V[w] || seen[w]) return;
+      seen[w] = 1;
+      var max = w.length >= 7 ? 2 : 1, best = null, bd = 99;
+      Object.keys(V).forEach(function (k) {
+        if (Math.abs(k.length - w.length) > max) return;
+        var d = dist(w, k, max);
+        if (d <= max && (d < bd || d === bd && V[k] > V[best])) { bd = d; best = k; }
+      });
+      if (best) out.push({ from: w, to: best });
+    });
+    return out;
+  }
+  function applySpelling(name, fixes) {
+    var t = name;
+    fixes.forEach(function (f) { t = t.replace(new RegExp('(^|[^a-z])' + rx(f.from) + '(?![a-z])', 'gi'), function (m, p) { var src = m.slice(p.length); return p + (src[0] === src[0].toUpperCase() ? f.to[0].toUpperCase() + f.to.slice(1) : f.to); }); });
+    return tidy(t);
+  }
+  function keyWords(cat) {
+    if (CAT_WORDS[cat]) return CAT_WORDS[cat];
+    var w = letters(cat).filter(function (x) { return !STOP[x] && x.length > 2 && ['items', 'parts', 'accessories', 'battery', 'operated'].indexOf(x) < 0; });
+    return w.length ? [w.map(function (x) { return x.replace(/s$/, ''); }).join(' ')] : [];
+  }
+  function tokens(s) { return words(s).filter(function (w) { return !STOP[w] && !/^\d+$/.test(w) && w.length > 1; }); }
+  function sim(a, b) {
+    var A = tokens(a), B = tokens(b).slice(); if (!A.length || !B.length) return 0;
+    var hit = 0, n = Math.max(A.length, B.length);
+    A.forEach(function (w) {
+      var i = B.indexOf(w);
+      if (i < 0 && w.length >= 4) for (var j = 0; j < B.length; j++) if (B[j].length >= 4 && dist(w, B[j], 1) <= 1) { i = j; break; }
+      if (i >= 0) { hit++; B.splice(i, 1); }
+    });
+    return hit / n;
+  }
+  function suggestCats(name, products, cats) {
+    var score = {};
+    if (!tokens(name).length) return [];
+    cats.forEach(function (c) { keyWords(c).forEach(function (k) { if (has(name, k)) score[c] = (score[c] || 0) + 5 + k.split(' ').length; }); });
+    products.map(function (p) { return { p: p, s: sim(name, p.n) }; }).filter(function (x) { return x.s >= 0.34; })
+      .sort(function (a, b) { return b.s - a.s; }).slice(0, 6)
+      .forEach(function (x) { score[x.p.c] = (score[x.p.c] || 0) + x.s * 3; });
+    Object.keys(CAT_WORDS).forEach(function (c) {
+      if (cats.indexOf(c) < 0 && CAT_WORDS[c].some(function (k) { return has(name, k); })) score[c] = (score[c] || 0) + 4;
+    });
+    return Object.keys(score).map(function (c) { return { c: c, score: score[c], isNew: cats.indexOf(c) < 0 }; })
+      .filter(function (x) { return x.score >= 1; }).sort(function (a, b) { return b.score - a.score; }).slice(0, 3);
+  }
+  function similar(name, products, skipId) {
+    var n = lower(tidy(name)).replace(/[^a-z0-9]/g, '');
+    if (n.length < 3) return [];
+    return products.filter(function (p) { return p.id !== skipId; }).map(function (p) {
+      var m = lower(p.n).replace(/[^a-z0-9]/g, '');
+      return { p: p, s: Math.max(sim(name, p.n), m === n ? 1 : 0, n.length > 5 && dist(n, m, 2) <= 2 ? 0.9 : 0) };
+    }).filter(function (x) { return x.s >= 0.8; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 3);
+  }
+  function closestCat(c, cats) {
+    var l = lower(c).trim(); if (!l) return null;
+    var exact = cats.filter(function (x) { return lower(x) === l; })[0]; if (exact) return { c: exact, exact: true };
+    var best = null, bd = 99;
+    cats.forEach(function (x) { var d = dist(l, lower(x), 3); if (d <= 3 && d < bd) { bd = d; best = x; } if (!best && (lower(x).indexOf(l) === 0 && l.length >= 4)) best = x; });
+    return best ? { c: best, exact: false } : null;
+  }
+  function tidyIdeas(products, dismissed) {
+    var cats = {}, out = [], skip = {};
+    (dismissed || []).forEach(function (k) { skip[k] = 1; });
+    products.forEach(function (p) { cats[p.c] = 1; });
+    var catList = Object.keys(cats);
+    products.forEach(function (p) {
+      if (KEEP_CATS.indexOf(p.c) >= 0) return;
+      if (keyWords(p.c).some(function (k) { return has(p.n, k); })) return;
+      var best = null, generic = !keyWords(p.c).length;
+      catList.forEach(function (c) {
+        if (c === p.c || KEEP_CATS.indexOf(c) >= 0) return;
+        keyWords(c).forEach(function (k) {
+          var strong = generic || k.indexOf(' ') > 0;
+          if (strong && has(p.n, k) && (!best || k.length > best.k.length)) best = { c: c, k: k };
+        });
+      });
+      if (best) { var key = 'cat:' + p.id + ':' + best.c; if (!skip[key]) out.push({ key: key, type: 'cat', id: p.id, n: p.n, from: p.c, to: best.c, why: '"' + best.k + '" is in the name' }); }
+    });
+    products.forEach(function (p) {
+      var t = tidy(p.n);
+      if (t !== p.n) { var key = 'name:' + p.id + ':' + t; if (!skip[key]) out.push({ key: key, type: 'name', id: p.id, n: p.n, to: t, from: p.c }); }
+    });
+    return out;
+  }
+  return { tidy: tidy, vocab: vocab, spelling: spelling, applySpelling: applySpelling, suggestCats: suggestCats, similar: similar, closestCat: closestCat, tidyIdeas: tidyIdeas };
+})();
+</script>
+
+<script>
+/* Shop stock — turns what was said into draft lines: what happened, which product, how many / what price. */
+var Voice = (function () {
+  var NUM = { zero: 0, a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+    thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50,
+    sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, dozen: 12,
+    ek: 1, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, chhah: 6, saat: 7, aath: 8, nau: 9, das: 10, gyarah: 11, barah: 12, pandrah: 15, bees: 20, pachas: 50, sau: 100 };
+  var ACTW = [
+    ['Price', /\b(price|prices|rate|rates|cost|costs|daam|dam|keemat|kimat|mrp)\b|₹/],
+    ['Sold', /\b(sold|sell|sells|selling|sale|sales|becha|beche|bechi|bech|bika|bike gaye|bik gaya|bik gaye|bik gayi|bikra)\b/],
+    ['Received', /\b(received|receive|recieved|arrived|arrive|came|come|got|delivery|delivered|aaya|aaye|aayi|aya|aye|mila|mile|maal aaya|inward|purchased|bought|stocked)\b/],
+    ['Counted', /\b(count|counted|counting|have|has|there are|there is|left|remaining|on the shelf|in stock|stock is|ginti|gina|gine|bache|bacha|pade hain|hai)\b/]
+  ];
+  var FILL = ('of the a an is are was were at for to in on we i our my have has there piece pieces pcs pc unit units nos no number numbers x times each ' +
+    'rupees rupee rs inr only new now today please and also then aur bhi ka ke ki hai hain the shelf stock left remaining with').split(' ');
+  var ACTWORDS = ('price prices rate rates cost costs daam dam keemat kimat mrp sold sell sells selling sale sales becha beche bechi bech bika bik gaya gaye gayi bikra ' +
+    'received receive recieved arrived arrive came come got delivery delivered aaya aaye aayi aya aye mila mile maal inward purchased bought stocked ' +
+    'count counted counting ginti gina gine bache bacha pade').split(' ');
+
+  function lower(s) { return String(s || '').toLowerCase(); }
+  function dist(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    var p = [], i, j;
+    for (j = 0; j <= b.length; j++) p[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      var c = [i], best = i;
+      for (j = 1; j <= b.length; j++) { c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (c[j] < best) best = c[j]; }
+      if (best > max) return max + 1;
+      p = c;
+    }
+    return p[b.length];
+  }
+  function toks(s) { return lower(s).replace(/(\d)\s*(inch|inches|")/g, '$1').replace(/[^a-z0-9.₹]+/g, ' ').split(' ').filter(Boolean); }
+  function near(w, t) {
+    if (w === t) return 1;
+    if (/^\d/.test(w) || /^\d/.test(t)) return 0;
+    if (w.length >= 4 && t.length >= 4 && (t.indexOf(w) === 0 || w.indexOf(t) === 0)) return 0.8;
+    var max = Math.min(w.length, t.length) >= 7 ? 2 : Math.min(w.length, t.length) >= 4 ? 1 : 0;
+    return max && dist(w, t, max) <= max ? 0.7 : 0;
+  }
+
+  /** Split what was said into one piece per entry. */
+  function pieces(text) {
+    var t = ' ' + lower(text).replace(/\s+/g, ' ') + ' ';
+    t = t.replace(/\b(and|then|also|aur|phir|next)\s+(?=(\d|one |two |three |four |five |six |seven |eight |nine |ten |sold|sell|received|got|count|price|rate))/g, '|');
+    return t.split(/\||[,;\n]+|\.(?!\d)/).map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 1; });
+  }
+
+  /** Score every product against the words that are left. */
+  function bestProducts(words, products) {
+    var all = words.filter(function (w) { return FILL.indexOf(w) < 0 && ACTWORDS.indexOf(w) < 0; });
+    var q = all.filter(function (w) { return !/^\d/.test(w); }), nums = all.filter(function (w) { return /^\d/.test(w); });
+    if (!q.length) return { q: q, hits: [] };
+    var hits = products.map(function (p) {
+      var pt = toks(p.n), ct = toks(p.c), got = 0, used = {}, said = q.length;
+      nums.forEach(function (n) { var i = pt.indexOf(n); if (i >= 0 && !used[i]) { used[i] = 1; got += 1; said += 1; } });
+      q.forEach(function (w) {
+        var b = 0, bi = -1;
+        pt.forEach(function (t, i) { if (used[i]) return; var s = near(w, t); if (s > b) { b = s; bi = i; } });
+        if (b) { used[bi] = 1; got += b; } else if (ct.indexOf(w) >= 0) got += 0.6; else if (ct.some(function (t) { return near(w, t) >= 0.7; })) got += 0.3;
+      });
+      var inName = Object.keys(used).length;
+      var score = got ? (got / said) * 0.6 + (Math.min(got, pt.length) / pt.length) * 0.4 : 0;
+      return { p: p, s: score, full: got >= said * 0.95, whole: inName >= pt.length };
+    }).filter(function (h) { return h.s > 0.2; }).sort(function (a, b) { return b.s - a.s; });
+    return { q: q, hits: hits.slice(0, 4) };
+  }
+
+  /** text → [{heard, a, id, v, s, alts, miss}] */
+  function parse(text, products, suppliers, lastAction) {
+    var out = [], prevA = lastAction || '';
+    pieces(text).forEach(function (piece) {
+      var a = '';
+      ACTW.forEach(function (x) { if (!a && x[1].test(piece)) a = x[0]; });
+      if (!a) a = prevA;
+      var sup = '', m = piece.match(/\b(?:from|se)\s+([a-z][a-z .]{0,24}?)(?=\s*(?:\d|$|for|at|price|rate))/);
+      if (m) {
+        var cand = m[1].trim();
+        sup = (suppliers || []).filter(function (s) { return lower(s) === cand || lower(s) === cand.replace(/\s+/g, '') || near(cand, lower(s)) >= 0.7; })[0] || '';
+        if (sup || /^(company|co)$/.test(cand)) { sup = sup || 'Company'; piece = piece.replace(m[0], ' '); }
+      }
+      var words = toks(piece).map(function (w) { return NUM[w] != null && !(w === 'a' || w === 'an') ? String(NUM[w]) : w; });
+      var nums = words.filter(function (w) { return /^\d+(\.\d+)?$/.test(w); });
+      var found = bestProducts(words, products), best = found.hits[0], next = found.hits[1];
+      var ok = best && best.s >= 0.45 && (!next || best.s - next.s >= 0.06) && !(next && next.full && best.full && !best.whole);
+      var value = null;
+      if (nums.length) {
+        var nameNums = best ? toks(best.p.n).filter(function (t) { return /^\d/.test(t); }) : [];
+        var left = nums.filter(function (n) { var i = nameNums.indexOf(n); if (i >= 0) { nameNums.splice(i, 1); return false; } return true; });
+        if (left.length) value = a === 'Price' ? Math.max.apply(null, left.map(Number)) : Number(left[0]);
+      }
+      if (value == null && /\b(a|an|one)\b/.test(piece) && a && a !== 'Price' && a !== 'Counted') value = 1;
+      var miss = [];
+      if (!a) miss.push('what happened');
+      if (!ok) miss.push('which product');
+      if (value == null) miss.push(a === 'Price' ? 'the price' : 'how many');
+      out.push({ heard: piece, a: a, id: ok ? best.p.id : '', v: value, s: sup, alts: found.hits.map(function (h) { return h.p.id; }), miss: miss });
+      if (a) prevA = a;
+    });
+    return out;
+  }
+  function supported() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
+  return { parse: parse, pieces: pieces, supported: supported };
+})();
+</script>
+
+<script>
+(function () {
+'use strict';
+var $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+var z = function (n) { return String(n).padStart(2, '0'); };
+var dayId = function (d) { return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); };
+var DAY = 864e5;
+var K = { token: 'ss_token', name: 'ss_name', mobile: 'ss_mobile', bio: 'ss_bio', recent: 'ss_recent', api: 'ss_api' };
+var store = { get: function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: function (k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
+(function () { var m = location.hash.match(/api=([^&]+)/); if (m) { store.set(K.api, decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname); } })();
+var API_URL = /^https:\/\/script\.google(usercontent)?\.com\//.test(window.SHOP_API_URL || '') ? window.SHOP_API_URL : store.get(K.api);
+
+var S = { token: store.get(K.token), me: store.get(K.name), mobile: store.get(K.mobile), items: {}, sold: {}, rec: {}, log: [], prices: [], dismissed: [],
+  loaded: false, busy: 0, lastAt: 0, v: '', p: {}, undo: null, names: null, vocab: null, install: null, drafts: [], dedit: {}, launch: (location.hash || '').slice(1) };
+var inr = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
+var rs = function (n) { return '₹' + inr.format(+n || 0); };
+var num = function (n) { return inr.format(Math.round(n)); };
+var nm = function (id) { return S.items[id] ? S.items[id].n : 'Deleted product'; };
+var list = function () { return Object.keys(S.items).map(function (k) { return S.items[k]; }); };
+var cats = function () { var o = {}; list().forEach(function (p) { o[p.c || 'Other'] = (o[p.c || 'Other'] || 0) + 1; }); return o; };
+var catNames = function () { return Object.keys(cats()).sort(function (a, b) { return a.localeCompare(b); }); };
+var byName = function (a, b) { return String(a.c).localeCompare(b.c) || String(a.n).localeCompare(b.n); };
+var match = function (p, q) { var h = [p.n, p.c, p.s].join(' ').toLowerCase(); return q.toLowerCase().split(/\s+/).filter(Boolean).every(function (w) { return h.indexOf(w) >= 0; }); };
+var when = function (t) { if (!t) return 'from your old sheet'; var d = new Date(t), n = new Date(); return dayId(d) === dayId(n) ? 'today ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: d.getFullYear() !== n.getFullYear() ? 'numeric' : undefined }); };
+var ICON = {
+  sold: '<svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.2a2 2 0 002 1.6h7.7a2 2 0 002-1.6L21 8H6"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg>',
+  rec: '<svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10"/></svg>',
+  count: '<svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.5h6V4M9 12l2 2 4-4"/></svg>',
+  price: '<svg viewBox="0 0 24 24"><path d="M6 4h12M6 9h12M6 4h4a5 5 0 010 10H6l8 7"/></svg>',
+  chev: '<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+  tick: '<svg class="tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7 12.5l3.2 3.2L17 9"/></svg>',
+  mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21M8.5 21h7"/></svg>',
+  fp: '<svg class="fp" viewBox="0 0 24 24"><path d="M12 11v3a8 8 0 01-1.5 4.7M8.5 21A10 10 0 0010 14v-3a2 2 0 014 0v1M16 15.5c0 2-.4 3.8-1 5.5M6 18.5A10 10 0 006.5 13V11a5.5 5.5 0 0111 0v1.5M4 8.5A9 9 0 0120 8.5"/></svg>'
+};
+var ACT = {
+  Sold: { title: 'Sold', what: 'a sale', ask: 'How many did you sell?', save: 'Save sale', again: 'Record another sale', tile: 't1', icon: 'sold' },
+  Received: { title: 'Received', what: 'a delivery', ask: 'How many arrived?', save: 'Save delivery', again: 'Record another delivery', tile: 't2', icon: 'rec' },
+  Counted: { title: 'Count', what: 'a count', ask: 'How many are on the shelf right now?', save: 'Save count', again: 'Count another product', tile: 't3', icon: 'count' },
+  Price: { title: 'Price', what: 'a new price', ask: 'New buying price', save: 'Save price', again: 'Change another price', tile: 't4', icon: 'price' }
+};
+
+/* ======== talking to the Google Sheet ======== */
+function call(fn) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  if (!API_URL) return Promise.reject(new Error('NOT_CONNECTED'));
+  if (navigator.onLine === false) return Promise.reject(new Error('No internet. Check your connection and try again.'));
+  var ctl = window.AbortController ? new AbortController() : null, timer = ctl && setTimeout(function () { ctl.abort(); }, 40000);
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }), redirect: 'follow', signal: ctl && ctl.signal })
+    .then(function (r) { if (!r.ok) throw new Error('The shop sheet didn\'t answer (error ' + r.status + '). Try again.'); return r.json(); })
+    .then(function (j) { clearTimeout(timer); if (!j || !j.ok) throw new Error(j && j.error || 'Something went wrong.'); return j.data; },
+      function (e) { clearTimeout(timer); throw (e && e.name === 'AbortError') ? new Error('The shop sheet is taking too long. Try again.') : (e instanceof SyntaxError) ? new Error('The link in config.js doesn\'t look right. Ask the shop owner.') : (e && e.message && /fetch|network|load/i.test(e.message)) ? new Error('Can\'t reach the shop sheet. Check your internet.') : e; });
+}
+function server(fn) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  S.busy++; sync();
+  return call.apply(null, [fn, S.token].concat(args)).then(function (snap) { S.busy--; apply(snap); return snap; },
+    function (e) { S.busy--; sync(); var m = String(e.message || e); if (m.indexOf('SIGNED_OUT') >= 0) { signedOut(); toast('Please sign in again.'); } else toast(m); throw e; });
+}
+function apply(s) {
+  if (!s || !s.products) return;
+  S.me = s.me || S.me; S.items = {}; s.products.forEach(function (p) { S.items[p.id] = p; });
+  S.sold = s.sold || {}; S.rec = s.rec || {}; S.log = s.log || []; S.prices = s.prices || []; S.dismissed = s.dismissed || []; S.drafts = s.drafts || [];
+  S.loaded = true; S.lastAt = Date.now(); S.vocab = null; fillLists(); sync(); paint();
+}
+function refresh() {
+  if (!S.token || S.busy) return;
+  S.busy++; sync();
+  call('getData', S.token).then(function (s) { S.busy--; apply(s); }, function (e) {
+    S.busy--; var m = String(e.message || e);
+    if (m.indexOf('SIGNED_OUT') >= 0) signedOut(); else { sync(); var b = $('#sync'); b.className = 'sync bad'; b.textContent = 'Offline · retry'; if (!S.loaded) render(); }
+  });
+}
+function sync() { var b = $('#sync'); if (S.busy) { b.className = 'sync busy'; b.textContent = 'Saving…'; } else if (!S.loaded) { b.className = 'sync'; b.textContent = 'Loading…'; } else { b.className = 'sync on'; b.textContent = 'Up to date'; } }
+function fillLists() {
+  $('#catlist').innerHTML = catNames().map(function (c) { return '<option value="' + esc(c) + '">'; }).join('');
+  $('#sups').innerHTML = suppliers().map(function (s) { return '<option value="' + esc(s) + '">'; }).join('');
+}
+function suppliers() { var o = {}; list().forEach(function (p) { if (p.s) o[p.s] = (o[p.s] || 0) + 1; }); return Object.keys(o).sort(function (a, b) { return o[b] - o[a]; }); }
+
+/* ======== stock maths ======== */
+var stock = function (id) { var p = S.items[id]; return p ? p.q : null; };
+var minOf = function (id) { var p = S.items[id]; return Math.max(0, p && p.m != null ? +p.m : 2); };
+var status = function (id) { var s = stock(id); return s == null ? 'none' : s <= 0 ? 'out' : s <= minOf(id) ? 'low' : 'ok'; };
+var badge = function (id) { var s = stock(id), k = status(id); return '<span class="bd ' + k + '">' + (k === 'none' ? 'Not counted' : k === 'out' ? 'Out of stock' : s + ' in stock') + '</span>'; };
+var sug = function (id) { return Math.max(1, Math.max(minOf(id) * 2, S.sold[id] || 0) - Math.max(0, stock(id) || 0)); };
+function recent() { return store.get(K.recent).split(',').filter(function (id) { return S.items[id]; }); }
+function remember(id) { store.set(K.recent, [id].concat(recent().filter(function (x) { return x !== id; })).slice(0, 8).join(',')); }
+function prow(id, sub) {
+  var p = S.items[id];
+  return '<button class="li" data-act="open" data-id="' + esc(id) + '"><span class="pn"><b>' + esc(p.n) + '</b><small>' + esc(sub != null ? sub : p.c + (p.s ? ' · from ' + p.s : '')) + (p.k ? ' · <span class="up">check price</span>' : '') + '</small></span><span class="rt"><b>' + (p.p ? rs(p.p) : '–') + '</b>' + badge(id) + '</span></button>';
+}
+
+/* ======== screens ======== */
+var TABS = { home: 1, products: 1, history: 1 };
+var V = {};
+function go(v, p, replace) {
+  S.v = v; S.p = p || {};
+  var st = { v: v, p: S.p };
+  try { history[replace ? 'replaceState' : 'pushState'](st, '', '#' + v); } catch (e) {}
+  render(); window.scrollTo(0, 0);
+}
+window.addEventListener('popstate', function (e) {
+  if (!S.token || !S.loaded) return;
+  var st = e.state || { v: 'home', p: {} };
+  if (!V[st.v]) st = { v: 'home', p: {} };
+  S.v = st.v; S.p = st.p || {}; render(); window.scrollTo(0, 0);
+});
+function render() {
+  var view = V[S.v] || V.home;
+  document.body.classList.toggle('nonav', !!view.nonav);
+  $('#nav').hidden = !!view.nonav;
+  $('#back').hidden = !!TABS[S.v] || !!view.noback;
+  $('#tabmark').hidden = !$('#back').hidden;
+  $('#title').textContent = typeof view.title === 'function' ? view.title() : (view.title || 'Shop stock');
+  $$('#nav [data-v]').forEach(function (b) { b.setAttribute('aria-current', b.dataset.v === (view.tab || S.v) ? 'page' : 'false'); });
+  $('#screen').innerHTML = view.mount ? view.mount() : '';
+  if (view.paint) view.paint();
+  if (view.focus) view.focus();
+  navSize();
+}
+function paint() { var view = V[S.v]; if (view && view.paint && S.loaded) view.paint(); else if (view && !view.paint && S.loaded && !view.keep) render(); }
+function navSize() { var h = $('#nav').hidden ? 0 : $('#nav').offsetHeight; document.documentElement.style.setProperty('--navh', h + 'px'); }
+if (window.ResizeObserver) new ResizeObserver(navSize).observe($('#nav')); else window.addEventListener('resize', navSize);
+
+/* ---- sign in ---- */
+V.setup = { title: 'Connect the app', nonav: true, noback: true, keep: true, mount: function () {
+  return '<div class="lock"><h2 class="h2">Connect to your Google Sheet</h2><p class="sub">This app needs the web app link of your shop sheet. The owner puts it in <b>config.js</b> on GitHub once, and every phone gets it. To try it now, paste the link here.</p>' +
+    '<label class="fld"><span>Web app link</span><input id="api" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>' +
+    '<button class="pri big" data-act="saveapi">Connect</button></div>';
+} };
+V.signin = { title: 'Sign in', nonav: true, noback: true, keep: true, mount: function () {
+  return '<form class="lock" id="f-signin" novalidate><h2 class="h2">Sign in</h2><p class="sub" style="margin:0">Use your mobile number and the PIN the shop owner gave you.</p>' +
+    '<label class="fld"><span>Mobile number</span><input id="l-mob" type="tel" inputmode="numeric" autocomplete="tel" placeholder="98765 43210" value="' + esc(S.mobile) + '"></label>' +
+    '<label class="fld"><span>PIN</span><input id="l-pin" class="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="••••"></label>' +
+    '<p id="l-err" class="up" role="alert" style="margin:0;font-weight:650"></p>' +
+    '<button class="pri big" id="l-go" type="submit">Sign in</button></form>';
+}, focus: function () { var m = $('#l-mob'); (m.value ? $('#l-pin') : m).focus(); } };
+V.unlock = { title: 'Shop stock', nonav: true, noback: true, keep: true, mount: function () {
+  return '<div class="lock" style="text-align:center">' + ICON.fp + '<h2 class="h2">Hi ' + esc(S.me || 'there') + '</h2><p class="sub">Unlock with your fingerprint or Face ID.</p>' +
+    '<p id="u-err" class="up" role="alert" style="margin:0;font-weight:650"></p>' +
+    '<button class="pri big" data-act="unlock">Unlock</button><button class="ghost big" data-act="usepin">Sign in with PIN instead</button></div>';
+} };
+V.bio = { title: 'Fingerprint or Face ID', nonav: true, noback: true, keep: true, mount: function () {
+  return '<div class="lock" style="text-align:center">' + ICON.fp + '<h2 class="h2">Unlock faster next time?</h2>' +
+    '<p class="sub">Use this phone\'s fingerprint or Face ID instead of typing your PIN. Your fingerprint stays on this phone; the app never sees it.</p>' +
+    '<p id="b-err" class="up" role="alert" style="margin:0;font-weight:650"></p>' +
+    '<button class="pri big" data-act="bioon">Turn on fingerprint / Face ID</button><button class="ghost big" data-act="bioskip">Not now</button></div>';
+} };
+
+/* ---- home ---- */
+V.home = { title: 'Shop stock', mount: function () {
+  return '<div id="h-top"></div><div class="tiles">' + ['Sold', 'Received', 'Counted', 'Price'].map(function (a) {
+    var A = ACT[a]; return '<button class="tile ' + A.tile + '" data-act="flow" data-a="' + a + '">' + ICON[A.icon] + '<span><b>' + A.title + '</b><small>Record ' + A.what + '</small></span></button>';
+  }).join('') + '</div><button class="speak" data-act="go" data-v="speak">' + ICON.mic + '<span>Speak an entry</span></button><button class="big" data-act="add" style="margin-bottom:1rem">+ Add a new product</button><div id="h-alerts" class="alerts"></div><div id="h-today"></div><div id="h-me"></div>';
+}, paint: function () {
+  if (!S.loaded) { $('#h-alerts').innerHTML = '<p class="empty">Loading your shop…</p>'; return; }
+  var all = list(), counted = all.filter(function (p) { return p.q != null; });
+  var need = all.filter(function (p) { var k = status(p.id); return k === 'out' || k === 'low'; }).length;
+  var chk = all.filter(function (p) { return p.k; }).length, tidy = tidyList().length;
+  var today = dayId(new Date()), t = { Sold: 0, Received: 0 };
+  S.log.forEach(function (e) { if (!e.u && t[e.a] != null && dayId(new Date(e.at)) === today) t[e.a] += e.q || 0; });
+  var A = [];
+  if (!counted.length && all.length) A.push(['countcat', 'ok', all.length, 'products not counted yet. Start by counting your stock']);
+  if (S.drafts.length) A.push(['drafts', 'red', S.drafts.length, 'spoken draft' + (S.drafts.length > 1 ? 's' : '') + ' to check and save']);
+  if (need) A.push(['reorder', 'red', need, 'product' + (need > 1 ? 's' : '') + ' to reorder']);
+  if (chk) A.push(['check', 'amb', chk, 'price' + (chk > 1 ? 's' : '') + ' to check']);
+  if (tidy) A.push(['tidy', 'ok', tidy, 'tidy-up suggestion' + (tidy > 1 ? 's' : '') + ' (wrong category, spelling)']);
+  if (counted.length && counted.length < all.length) A.push(['countcat', 'amb', all.length - counted.length, 'products not counted yet']);
+  $('#h-alerts').innerHTML = A.map(function (a) { return '<button class="alert ' + a[1] + '" data-act="go" data-v="' + a[0] + '"><b>' + num(a[2]) + '</b><span>' + a[3] + '</span>' + ICON.chev + '</button>'; }).join('') ||
+    '<div class="okbox">Everything is in stock and tidy.</div>';
+  $('#h-today').innerHTML = '<p class="hint">Today: ' + t.Sold + ' sold · ' + t.Received + ' received · ' + all.length + ' products in ' + catNames().length + ' categories</p>';
+  var standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  $('#h-me').innerHTML = '<div class="card"><p style="margin:0">Signed in as <b>' + esc(S.me) + '</b>' + (S.mobile ? ' (' + esc(S.mobile.replace(/(\d{5})(\d{5})/, '$1 $2')) + ')' : '') + '</p>' +
+    (store.get(K.bio) ? '<p class="hint" style="margin:0">Fingerprint / Face ID is on for this phone.</p>' : '<div id="bio-offer"></div>') +
+    (!standalone && S.install ? '<button class="sec" data-act="install">Install the app on this phone</button>' : '') +
+    (!standalone && ios ? '<p class="hint" style="margin:0">To install on iPhone: tap Share, then <b>Add to Home Screen</b>.</p>' : '') +
+    '<button class="ghost" data-act="signout">Sign out</button></div>';
+  if (!store.get(K.bio)) bioSupported().then(function (ok) { var el = $('#bio-offer'); if (ok && el) el.innerHTML = '<button data-act="bioturn">Use fingerprint / Face ID on this phone</button>'; });
+} };
+
+/* ---- the four big actions: pick a product, then one question, then done ---- */
+V.pick = { title: function () { return ACT[S.p.a].title + ': which product?'; }, tab: 'home', mount: function () {
+  return '<input id="q" type="search" placeholder="Type to search ' + num(list().length) + ' products" autocomplete="off" aria-label="Search products" value="' + esc(S.p.q || '') + '" style="font-size:1.125rem;min-height:3.25rem">' +
+    (S.p.a === 'Counted' ? '<button class="ghost" data-act="go" data-v="countcat" style="width:100%;margin-top:.5rem">Count a whole category at once</button>' : '') +
+    '<div id="pick"></div>';
+}, paint: function () { browse('#pick', 'pickone'); }, focus: function () { if (!S.p.cat && matchMedia('(pointer:fine)').matches) $('#q').focus(); } };
+V.products = { title: 'Products', mount: function () {
+  return '<div class="row2" style="margin-bottom:.5rem"><input id="q" type="search" placeholder="Search ' + num(list().length) + ' products" autocomplete="off" aria-label="Search products" value="' + esc(S.p.q || '') + '" style="flex:3 1 12rem;font-size:1.125rem;min-height:3.25rem"><button class="pri" data-act="add" style="flex:1 1 7rem">+ Add</button></div><div id="pick"></div>';
+}, paint: function () { browse('#pick', 'open'); } };
+function browse(sel, act) {
+  var q = (S.p.q || '').trim(), c = S.p.cat, el = $(sel), all = list().sort(byName), html = '';
+  var row = function (p) { return prow(p.id).replace('data-act="open"', 'data-act="' + act + '"'); };
+  if (q) {
+    var hits = all.filter(function (p) { return match(p, q); });
+    html = hits.length ? '<p class="hint">' + hits.length + ' found</p>' + hits.slice(0, 80).map(row).join('') : '<p class="empty">Nothing matches "' + esc(q) + '". Check the spelling or try one word.</p>';
+  } else if (c) {
+    var inCat = all.filter(function (p) { return p.c === c; });
+    html = '<div class="row2" style="align-items:center;margin-top:.75rem"><h3 class="cath" style="margin:0;flex:3 1 10rem">' + esc(c) + '</h3><button class="ghost" data-act="cat" data-c="" style="flex:1 1 8rem">All categories</button></div>' + inCat.map(row).join('');
+  } else {
+    var r = recent();
+    if (r.length && act === 'pickone') html += '<h3 class="cath">Recent</h3>' + r.map(function (id) { return row(S.items[id]); }).join('');
+    var C = cats();
+    html += '<h3 class="cath">Categories</h3><div class="cats" style="margin-top:.5rem">' + catNames().map(function (k) { return '<button data-act="cat" data-c="' + esc(k) + '">' + esc(k) + '<i>' + C[k] + '</i></button>'; }).join('') + '</div>';
+  }
+  el.innerHTML = html;
+}
+V.qty = { title: function () { return ACT[S.p.a].title; }, tab: 'home', keep: true, mount: function () {
+  var a = S.p.a, A = ACT[a], p = S.items[S.p.id];
+  if (!p) return '<p class="empty">This product was deleted.</p>';
+  var s = p.q, body;
+  if (a === 'Price') {
+    var sups = suppliers().slice(0, 8);
+    body = '<label class="fld"><span>' + A.ask + '</span><span class="money"><b>₹</b><input id="v" type="number" inputmode="decimal" min="0" step="any" placeholder="' + (p.p || '') + '"></span></label>' +
+      '<label class="fld"><span>Bought from</span><input id="sup" list="sups" autocomplete="off" placeholder="Supplier" value="' + esc(p.s) + '"></label>' +
+      '<div class="chips">' + sups.map(function (x) { return '<button class="chip" data-act="supp" data-s="' + esc(x) + '"' + (x === p.s ? ' aria-pressed="true"' : '') + '>' + esc(x) + '</button>'; }).join('') + '</div>';
+  } else {
+    var start = a === 'Counted' ? (s == null ? '' : Math.max(0, s)) : 1;
+    body = '<div class="fld"><span id="qlab">' + A.ask + '</span><div class="step" role="group" aria-labelledby="qlab"><button data-act="dec" aria-label="One less">−</button><input id="v" type="number" inputmode="numeric" min="0" value="' + start + '" aria-labelledby="qlab"><button data-act="inc" aria-label="One more">+</button></div></div>' +
+      (a !== 'Counted' ? '<div class="chips">' + [1, 2, 3, 5, 10].map(function (n) { return '<button class="chip" data-act="setq" data-n="' + n + '">' + n + '</button>'; }).join('') + '</div>' : '');
+  }
+  return '<div class="stack"><div class="card pc"><span class="cat">' + esc(p.c) + '</span><h2>' + esc(p.n) + '</h2><div class="nums"><div><b class="' + status(p.id) + '">' + (s == null ? '–' : Math.max(0, s)) + '</b><span>' + (s == null ? 'not counted yet' : 'on the shelf') + '</span></div><div><b>' + (p.p ? rs(p.p) : '–') + '</b><span>buying price' + (p.s ? ' · ' + esc(p.s) : '') + '</span></div></div>' +
+    '<button class="ghost" data-act="flow" data-a="' + a + '" style="justify-self:start">Pick a different product</button></div>' +
+    body + '<div id="check"></div><button class="pri big" id="save" data-act="save">' + A.save + '</button></div>';
+}, focus: function () { var v = $('#v'); if (v && (S.p.a === 'Price' || S.p.a === 'Counted')) v.focus(); } };
+function checkQty(confirming) {
+  var a = S.p.a, p = S.items[S.p.id], raw = $('#v').value.trim(), v = +raw, msg = '', hard = '';
+  if (a === 'Price') {
+    if (raw === '' || !(v > 0)) hard = 'Type the new buying price.';
+    else if (p.p && Math.abs(v - p.p) / p.p > 0.3) msg = 'That is ' + Math.round(Math.abs(v - p.p) / p.p * 100) + '% ' + (v > p.p ? 'more' : 'less') + ' than the old price (' + rs(p.p) + '). Is ' + rs(v) + ' right?';
+    else if (v === p.p && $('#sup').value.trim() === (p.s || '')) hard = 'That is the same as the current price.';
+  } else {
+    v = Math.round(v);
+    if (raw === '' || !(v >= 0) || (a !== 'Counted' && v < 1)) hard = a === 'Counted' ? 'Type how many are on the shelf.' : 'Type a number, 1 or more.';
+    else if (a === 'Sold' && p.q != null && v > p.q) msg = 'Only ' + Math.max(0, p.q) + ' on the shelf by the records. Sold ' + v + ' anyway? (You can count the shelf afterwards.)';
+    else if (a === 'Received' && v > 200) msg = v + ' arrived? That is a lot. Check the number.';
+    else if (a === 'Counted' && p.q != null && Math.abs(v - p.q) >= Math.max(10, p.q)) msg = 'The records say ' + p.q + '. You counted ' + v + '. Is that right?';
+  }
+  var box = $('#check');
+  box.innerHTML = hard ? '<div class="warn"><p>' + esc(hard) + '</p></div>' : msg ? '<div class="note"><p>' + esc(msg) + '</p></div>' : '';
+  $('#save').textContent = msg && !hard ? 'Yes, save it' : ACT[a].save;
+  return hard ? false : msg && !confirming ? 'ask' : true;
+}
+function saveQty() {
+  var a = S.p.a, id = S.p.id, ok = checkQty(S.p.asked);
+  if (ok === false) return;
+  if (ok === 'ask') { S.p.asked = true; return; }
+  var v = +$('#v').value, before = S.items[id] && S.items[id].q, oldP = S.items[id] && S.items[id].p, btn = $('#save');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  var job = a === 'Price' ? server('changePrice', id, v, normSup($('#sup').value)) : server('recordMove', id, a, Math.round(v));
+  job.then(function (s) { remember(id); go('done', { a: a, id: id, v: v, before: before, oldP: oldP, rows: s.done }, true); },
+    function () { btn.disabled = false; btn.textContent = ACT[a].save; });
+}
+function normSup(s) { s = String(s || '').trim(); var hit = suppliers().filter(function (x) { return x.toLowerCase() === s.toLowerCase(); })[0]; return hit || s; }
+V.done = { title: 'Saved', tab: 'home', noback: true, mount: function () {
+  var a = S.p.a, p = S.items[S.p.id] || { n: 'Deleted product', q: null }, line;
+  if (a === 'Price') line = p.n + ': ' + rs(S.p.oldP) + ' → ' + rs(S.p.v);
+  else if (a === 'Counted') line = p.n + ': ' + S.p.v + ' on the shelf';
+  else line = (a === 'Sold' ? 'Sold ' : 'Received ') + S.p.v + ' × ' + p.n + (p.q != null ? '. Now ' + Math.max(0, p.q) + ' on the shelf.' : '');
+  return '<div class="done">' + ICON.tick + '<h2>Saved</h2><p style="font-size:1.15rem;margin:0">' + esc(line) + '</p>' +
+    (S.p.undone ? '<div class="okbox">Undone. Nothing was changed.</div>' : '<button data-act="undodone">Undo</button>') +
+    '<button class="pri big" data-act="flow" data-a="' + a + '">' + ACT[a].again + '</button><button class="big" data-act="tab" data-v="home">Home</button></div>';
+} };
+
+/* ---- count a whole category ---- */
+V.countcat = { title: 'Count a category', tab: 'home', keep: true, mount: function () {
+  S.p.counts = S.p.counts || {};
+  return '<p class="sub">Type how many you have of each product, then save. Leave a box empty to skip it.</p><div id="cc"></div>' +
+    '<div class="sticky row2"><button data-act="cclear">Clear</button><button class="pri" id="csave" data-act="csave" disabled>Save counts</button></div>';
+}, paint: function () {
+  var c = S.p.cat, el = $('#cc');
+  if (!c) { var C = cats(); el.innerHTML = '<h3 class="cath">Pick a category</h3><div class="cats" style="margin-top:.5rem">' + catNames().map(function (k) { var left = list().filter(function (p) { return p.c === k && p.q == null; }).length; return '<button data-act="cat" data-c="' + esc(k) + '">' + esc(k) + '<i>' + (left ? left + ' to count' : '✓') + '</i></button>'; }).join('') + '</div>'; countBar(); return; }
+  if (el.querySelector('[data-cid]')) { $$('[data-now]').forEach(function (s) { var p = S.items[s.dataset.now]; if (p) s.textContent = p.q == null ? 'not counted' : 'now ' + p.q; }); countBar(); return; }
+  el.innerHTML = '<div class="row2" style="align-items:center"><h3 class="cath" style="margin:0;flex:3 1 10rem">' + esc(c) + '</h3><button class="ghost" data-act="cat" data-c="" style="flex:1 1 8rem">Other category</button></div>' +
+    list().filter(function (p) { return p.c === c; }).sort(byName).map(function (p) {
+      return '<label class="crow"><span class="pn"><b>' + esc(p.n) + '</b><small data-now="' + esc(p.id) + '">' + (p.q == null ? 'not counted' : 'now ' + p.q) + '</small></span><input type="number" inputmode="numeric" min="0" placeholder="–" data-cid="' + esc(p.id) + '" value="' + esc(S.p.counts[p.id] == null ? '' : S.p.counts[p.id]) + '" aria-label="How many ' + esc(p.n) + '"></label>';
+    }).join('');
+  countBar();
+} };
+function countBar() { var n = Object.keys(S.p.counts || {}).length, b = $('#csave'); if (!b) return; b.disabled = !n || S.busy > 0; b.textContent = n ? 'Save ' + n + ' count' + (n > 1 ? 's' : '') : 'Save counts'; }
+
+/* ---- one product ---- */
+V.product = { title: 'Product', tab: 'products', mount: function () {
+  var p = S.items[S.p.id];
+  if (!p) return '<p class="empty">This product was deleted.</p>';
+  return '<div class="stack"><div class="pc"><span class="cat">' + esc(p.c) + '</span><h2>' + esc(p.n) + '</h2><div class="nums" id="pnums"></div><p class="hint" id="pnote" style="margin:0"></p></div>' +
+    (p.k ? '<div class="note"><p>This line in the old sheet was unclear: <b>' + esc(p.k) + '</b></p><div class="row2"><button data-act="okcheck">Price is right</button><button data-act="flowp" data-a="Price">Change price</button></div></div>' : '') +
+    '<div class="acts">' + ['Sold', 'Received', 'Counted', 'Price'].map(function (a) { return '<button class="' + (a === 'Sold' ? 'pri' : a === 'Received' ? 'sec' : '') + '" data-act="flowp" data-a="' + a + '">' + (a === 'Counted' ? 'Count' : a === 'Price' ? 'Change price' : a) + '</button>'; }).join('') + '</div>' +
+    '<div class="card"><h3>Price history</h3><div id="phist"><p class="empty" style="margin:0">Loading…</p></div></div>' +
+    '<div class="card"><div class="fld"><span id="mlab">Warn me when stock is at or below</span><div class="step" role="group" aria-labelledby="mlab"><button data-act="mdec" aria-label="Lower">−</button><input id="wm" type="number" inputmode="numeric" min="0" value="' + minOf(p.id) + '" aria-labelledby="mlab"><button data-act="minc" aria-label="Higher">+</button></div></div></div>' +
+    '<div class="card"><h3>Recent changes</h3><div id="plog"></div></div>' +
+    '<div class="row2"><button data-act="edit">Edit name or category</button><button class="danger" data-act="del">Delete product</button></div></div>';
+}, paint: function () {
+  var p = S.items[S.p.id]; if (!p) { render(); return; }
+  var s = p.q, k = status(p.id);
+  $('#pnums').innerHTML = '<div><b class="' + k + '">' + (s == null ? '–' : Math.max(0, s)) + '</b><span>' + (s == null ? 'not counted yet' : 'on the shelf') + '</span></div><div><b>' + (p.p ? rs(p.p) : '–') + '</b><span>buying price' + (p.s ? ' · ' + esc(p.s) : '') + (p.t ? ' · since ' + esc(when(p.t)) : '') + '</span></div>';
+  $('#pnote').textContent = (s != null && s < 0 ? 'Records show ' + (-s) + ' more sold than you had. Count the shelf to fix it. ' : '') + (k === 'out' ? 'Out of stock. Order about ' + sug(p.id) + '. ' : k === 'low' ? 'Running low. Order about ' + sug(p.id) + '. ' : '') + 'Last 30 days: sold ' + (S.sold[p.id] || 0) + ', received ' + (S.rec[p.id] || 0) + '.';
+  if (document.activeElement !== $('#wm')) $('#wm').value = minOf(p.id);
+  var id = p.id;
+  if (!S.detail || S.detail.id !== id || S.detail.at !== S.lastAt) {
+    call('getItem', S.token, id).then(function (d) { d.at = S.lastAt; S.detail = d; if (S.v === 'product' && S.p.id === id) detail(); }, function () {});
+  } else detail();
+} };
+function detail() {
+  var d = S.detail;
+  $('#phist').innerHTML = d.prices.length ? d.prices.map(function (h) { var x = h.np - h.op; return '<div class="ph"><span>' + (h.op ? rs(h.op) : '–') + ' → <b>' + rs(h.np) + '</b>' + (h.ns ? ' · ' + esc(h.ns) : '') + '</span><span>' + esc(when(h.at)) + (h.at && h.who ? ' · ' + esc(h.who) : '') + (x && h.op ? ' · <b class="' + (x > 0 ? 'up' : 'dn') + '">' + (x > 0 ? 'up' : 'down') + ' ' + rs(Math.abs(x)) + '</b>' : '') + '</span></div>'; }).join('') : '<p class="empty" style="margin:0">No earlier prices.</p>';
+  $('#plog').innerHTML = d.log.length ? d.log.slice(0, 8).map(function (e) { return '<div class="ph' + (e.u ? ' gone' : '') + '"><span>' + esc(line(e)) + '</span><span>' + esc(when(e.at)) + (e.who ? ' · ' + esc(e.who) : '') + '</span></div>'; }).join('') : '<p class="empty" style="margin:0">Nothing yet.</p>';
+}
+
+/* ---- add or edit a product, with the mistake catchers ---- */
+V.add = { title: function () { return S.p.edit ? 'Edit product' : 'Add a product'; }, tab: 'products', keep: true, mount: function () {
+  var p = S.p.edit ? S.items[S.p.edit] : null, e = S.p.edit;
+  return '<form class="stack" id="f-add" novalidate>' +
+    '<label class="fld"><span>Product name</span><input id="a-n" autocomplete="off" autocapitalize="sentences" placeholder="e.g. Hero Sprint 26 inch cycle" value="' + esc(p ? p.n : S.p.n || '') + '"></label>' +
+    '<div id="a-help"></div>' +
+    '<div class="fld"><span>Category</span><div id="a-cats" class="chips"></div><input id="a-c" list="catlist" autocomplete="off" placeholder="Pick above or type a category" value="' + esc(p ? p.c : S.p.c || '') + '"></div><div id="a-chelp"></div>' +
+    (e ? '<p class="hint" style="margin:0">To change the price, use "Change price" on the product so the old price is kept.</p>' :
+    '<div class="two"><label class="fld"><span>Buying price (₹)</span><input id="a-p" type="number" inputmode="decimal" min="0" step="any"></label><label class="fld"><span>Bought from</span><input id="a-s" list="sups" autocomplete="off" placeholder="Supplier"></label></div>' +
+    '<div class="chips">' + suppliers().slice(0, 8).map(function (x) { return '<button type="button" class="chip" data-act="asup" data-s="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>' +
+    '<div class="two"><label class="fld"><span>How many in stock now?</span><input id="a-q" type="number" inputmode="numeric" min="0" placeholder="Leave empty to count later"></label><label class="fld"><span>Warn when stock is at or below</span><input id="a-m" type="number" inputmode="numeric" min="0" value="2"></label></div>') +
+    '<div id="a-check"></div><button class="pri big" id="a-save" type="submit">' + (e ? 'Save changes' : 'Add product') + '</button></form>';
+}, paint: function () { addHelp(); }, focus: function () { if (!S.p.edit) $('#a-n').focus(); } };
+var helpT;
+function addHelp() {
+  var n = $('#a-n'); if (!n) return;
+  var name = n.value, all = list(), C = catNames();
+  S.vocab = S.vocab || Smart.vocab(all);
+  var fixes = name.trim() ? Smart.spelling(name, S.vocab) : [], tidy = Smart.tidy(name);
+  var dup = name.trim().length > 2 ? Smart.similar(name, all, S.p.edit) : [];
+  var h = '';
+  if (fixes.length) h += '<div class="note"><p>Check the spelling:</p><div class="fix">' + fixes.map(function (f) { return '<span><s>' + esc(f.from) + '</s> → </span><button type="button" data-act="fixw" data-from="' + esc(f.from) + '" data-to="' + esc(f.to) + '">' + esc(f.to) + '</button>'; }).join('') + (fixes.length > 1 ? '<button type="button" class="pri" data-act="fixall">Fix all</button>' : '') + '</div></div>';
+  if (name.trim() && tidy !== name.trim()) h += '<p class="hint" style="margin:0">Will be saved as: <b>' + esc(tidy) + '</b></p>';
+  if (dup.length) h += '<div class="warn"><p>Already in your list — is it one of these?</p>' + dup.map(function (d) { return prow(d.p.id); }).join('') + '</div>';
+  $('#a-help').innerHTML = h;
+  var picked = $('#a-c').value.trim(), sugg = Smart.suggestCats(fixes.length ? Smart.applySpelling(name, fixes) : name, all, C);
+  if (!S.p.userCat && !S.p.edit && sugg.length && sugg[0].score >= 4 && !sugg[0].isNew) { $('#a-c').value = sugg[0].c; picked = sugg[0].c; }
+  var shown = sugg.map(function (x) { return x.c; });
+  if (picked && shown.indexOf(picked) < 0 && C.indexOf(picked) >= 0) shown.unshift(picked);
+  $('#a-cats').innerHTML = shown.map(function (c) { var s = sugg.filter(function (x) { return x.c === c; })[0]; return '<button type="button" class="chip' + (s ? ' sugg' : '') + '" data-act="acat" data-c="' + esc(c) + '" aria-pressed="' + (c === picked) + '">' + esc(c) + (s ? (s.isNew ? '<i>new</i>' : '<i>suggested</i>') : '') + '</button>'; }).join('') + '<button type="button" class="chip" data-act="acats">All categories</button>';
+  var ch = '', cl = picked && Smart.closestCat(picked, C);
+  if (picked && cl && !cl.exact) ch = '<div class="note"><p>"' + esc(picked) + '" is not a category yet. Did you mean <b>' + esc(cl.c) + '</b>?</p><div class="row2"><button type="button" data-act="acat" data-c="' + esc(cl.c) + '">Use ' + esc(cl.c) + '</button></div></div>';
+  else if (picked && !cl) ch = '<p class="hint" style="margin:0">"' + esc(Smart.tidy(picked)) + '" will be a new category.</p>';
+  else if (picked && sugg.length && sugg[0].c !== picked && sugg[0].score >= 6 && !sugg[0].isNew) ch = '<div class="note"><p>Products like this are usually in <b>' + esc(sugg[0].c) + '</b>.</p><div class="row2"><button type="button" data-act="acat" data-c="' + esc(sugg[0].c) + '">Move to ' + esc(sugg[0].c) + '</button></div></div>';
+  $('#a-chelp').innerHTML = ch;
+  S.p.dup = dup.length > 0;
+}
+function saveAdd() {
+  var name = Smart.tidy($('#a-n').value), c = $('#a-c').value.trim(), C = catNames(), box = $('#a-check'), btn = $('#a-save');
+  if (!name) { box.innerHTML = '<div class="warn"><p>Type the product name.</p></div>'; return; }
+  if (!c) { box.innerHTML = '<div class="warn"><p>Pick a category.</p></div>'; return; }
+  var cl = Smart.closestCat(c, C); c = cl && cl.exact ? cl.c : Smart.tidy(c);
+  var warns = [];
+  if (S.p.dup) warns.push('A product with a very similar name already exists.');
+  if (!cl || !cl.exact) warns.push('"' + c + '" will be a new category.');
+  var price = S.p.edit ? 0 : +($('#a-p').value || 0);
+  if (!S.p.edit && !(price > 0)) warns.push('No buying price yet. You can add it later with Change price.');
+  if (warns.length && !S.p.asked) { S.p.asked = true; box.innerHTML = '<div class="note">' + warns.map(function (w) { return '<p>' + esc(w) + '</p>'; }).join('') + '</div>'; btn.textContent = 'Yes, save it'; return; }
+  btn.disabled = true; btn.textContent = 'Saving…';
+  var job = S.p.edit ? server('editProduct', S.p.edit, { n: name, c: c }) :
+    server('addProduct', { n: name, c: c, p: price || '', s: normSup($('#a-s').value), q: $('#a-q').value.trim(), m: $('#a-m').value.trim(), force: S.p.asked && S.p.dup });
+  job.then(function (s) { var id = S.p.edit || s.newId; toast(S.p.edit ? 'Saved.' : 'Added ' + name + '.'); go('product', { id: id }, true); },
+    function () { btn.disabled = false; btn.textContent = S.p.edit ? 'Save changes' : 'Add product'; });
+}
+
+/* ---- lists from the home screen ---- */
+V.reorder = { title: 'Reorder these', tab: 'home', mount: function () { return '<p class="sub">Out of stock or at the warning level. The number on the right is enough for about a month of sales.</p><div id="lst"></div>'; },
+  paint: function () {
+    var ids = list().filter(function (p) { var k = status(p.id); return k === 'out' || k === 'low'; }).sort(function (a, b) { return a.q - b.q || byName(a, b); });
+    $('#lst').innerHTML = ids.length ? ids.map(function (p) { return prow(p.id, p.c + ' · ' + (p.q <= 0 ? 'out of stock' : p.q + ' left') + (S.sold[p.id] ? ' · sold ' + S.sold[p.id] + ' in 30 days' : '') + (p.s ? ' · from ' + p.s : '')).replace(/<span class="rt">[\s\S]*<\/span><\/button>$/, '<span class="rt"><b>' + sug(p.id) + '</b><small>to order</small></span></button>'); }).join('') : '<div class="okbox">Nothing to reorder right now.</div>';
+  } };
+V.check = { title: 'Prices to check', tab: 'home', mount: function () { return '<p class="sub">These lines in the old sheets were unclear. Open each one, compare with your notes, then tap "Price is right" or change it.</p><div id="lst"></div>'; },
+  paint: function () { var ps = list().filter(function (p) { return p.k; }).sort(byName); $('#lst').innerHTML = ps.length ? ps.map(function (p) { return prow(p.id, p.c + ' · sheet said: ' + p.k); }).join('') : '<div class="okbox">All prices checked.</div>'; } };
+function tidyList() { return S.loaded ? Smart.tidyIdeas(list(), S.dismissed) : []; }
+V.tidy = { title: 'Tidy up', tab: 'home', mount: function () { return '<p class="sub">Suggestions to keep the list clean. Nothing changes until you tap.</p><div id="lst" class="stack"></div>'; },
+  paint: function () {
+    var T = tidyList(), cat = T.filter(function (t) { return t.type === 'cat'; }), nm2 = T.filter(function (t) { return t.type === 'name'; }), h = '';
+    if (cat.length) h += '<div class="card"><h3>Wrong category?</h3>' + cat.map(function (t) { return '<div style="border-top:1px solid var(--line);padding-top:.6rem;display:grid;gap:.5rem"><p style="margin:0"><b>' + esc(t.n) + '</b><br><span class="hint">' + esc(t.from) + ' → <b>' + esc(t.to) + '</b> (' + esc(t.why) + ')</span></p><div class="row2"><button class="pri" data-act="tmove" data-k="' + esc(t.key) + '">Move to ' + esc(t.to) + '</button><button data-act="tkeep" data-k="' + esc(t.key) + '">Keep as it is</button></div></div>'; }).join('') + '</div>';
+    if (nm2.length) h += '<div class="card"><h3>Same spelling for brand names</h3><p class="hint" style="margin:0">' + nm2.length + ' names write a brand differently, e.g. "childcraft" and "Childcraft".</p>' + nm2.slice(0, S.p.all ? 999 : 6).map(function (t) { return '<div class="ph"><span><s>' + esc(t.n) + '</s></span><span><b>' + esc(t.to) + '</b></span></div>'; }).join('') +
+      (nm2.length > 6 && !S.p.all ? '<button class="ghost" data-act="tall">Show all ' + nm2.length + '</button>' : '') + '<div class="row2"><button class="pri" data-act="tfixall">Fix all ' + nm2.length + '</button><button data-act="tkeepall">Keep as they are</button></div></div>';
+    $('#lst').innerHTML = h || '<div class="okbox">Nothing to tidy. Nice.</div>';
+  } };
+
+
+/* ---- speak an entry ---- */
+var REC = null;
+V.speak = { title: 'Speak an entry', tab: 'home', keep: true, mount: function () {
+  var can = Voice.supported();
+  return '<p class="sub">Say what happened, one after another. For example: <b>"Sold 2 Ruby jumbo and 1 Taboom"</b>, <b>"Received 10 Victor dash star from SL"</b>, <b>"Count helmet small 7"</b> or <b>"Price of Taboom 1050"</b>.</p>' +
+    (can ? '<button class="mic" id="mic" data-act="mic">' + ICON.mic + '<span id="micl">Tap to speak</span></button>' : '<div class="note"><p>Tap the box below and press the microphone on your keyboard to speak.</p></div>') +
+    '<label class="fld"><span>What it heard. You can fix or type it here.</span><textarea id="heard" rows="4" placeholder="Sold 2 Ruby jumbo…">' + esc(S.p.text || '') + '</textarea></label>' +
+    '<p id="micerr" class="up" role="alert" style="font-weight:650;margin:.5rem 0 0"></p><div id="preview"></div>' +
+    '<button class="pri big" id="mk" data-act="mkdrafts" disabled style="margin-top:1rem">Save as drafts</button>' +
+    '<p class="hint">Drafts don\'t change stock until someone checks them and taps Save. Anyone on the team can do that.</p>';
+}, paint: function () { preview(); } };
+function heardLines() { var t = ($('#heard') || {}).value || ''; return t.trim() ? Voice.parse(t, list(), suppliers()) : []; }
+function describeLine(l) {
+  var p = l.id && S.items[l.id];
+  return (l.a ? (l.a === 'Counted' ? 'Count' : l.a) : '?') + ' · ' + (p ? p.n : '?') + ' · ' + (l.v == null ? '?' : l.a === 'Price' ? rs(l.v) : l.v) + (l.s ? ' · from ' + l.s : '');
+}
+function preview() {
+  var L = heardLines(), el = $('#preview'); if (!el) return;
+  S.p.text = ($('#heard') || {}).value || '';
+  el.innerHTML = L.length ? '<div class="card" style="margin-top:1rem"><h3>' + L.length + ' entr' + (L.length > 1 ? 'ies' : 'y') + ' understood</h3>' + L.map(function (l) {
+    return '<div class="dline"><b>' + esc(describeLine(l)) + '</b><span class="hint" style="margin:0">"' + esc(l.heard) + '"</span>' + (l.miss.length ? '<span class="miss">Missing: ' + esc(l.miss.join(', ')) + '. You can fix it in Drafts.</span>' : '<span class="ready">Ready</span>') + '</div>';
+  }).join('') + '</div>' : '';
+  var mk = $('#mk'); if (mk) { mk.disabled = !L.length; mk.textContent = L.length ? 'Save ' + L.length + ' as draft' + (L.length > 1 ? 's' : '') : 'Save as drafts'; }
+}
+function micToggle() {
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, btn = $('#mic'), err = $('#micerr');
+  if (REC) { REC.stop(); return; }
+  if (!SR) return;
+  var r = new SR(), base = $('#heard').value.trim();
+  r.lang = 'en-IN'; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1;
+  r.onresult = function (e) {
+    var fin = '', tmp = '';
+    for (var i = 0; i < e.results.length; i++) { if (e.results[i].isFinal) fin += e.results[i][0].transcript + '. '; else tmp += e.results[i][0].transcript; }
+    $('#heard').value = (base ? base + '. ' : '') + fin + tmp; preview();
+  };
+  r.onerror = function (e) { err.textContent = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'The microphone is blocked. Allow it for this app in your phone settings, or use the keyboard microphone.' : e.error === 'no-speech' ? 'Didn\'t hear anything. Tap and try again.' : e.error === 'network' ? 'Speaking needs internet.' : 'Couldn\'t listen (' + e.error + '). Use the keyboard microphone instead.'; };
+  r.onend = function () { REC = null; if (btn) { btn.classList.remove('on'); $('#micl').textContent = 'Tap to speak'; } preview(); };
+  try { r.start(); REC = r; err.textContent = ''; btn.classList.add('on'); $('#micl').textContent = 'Listening… tap to stop'; } catch (x) { err.textContent = 'Couldn\'t start the microphone. Use the keyboard microphone instead.'; }
+}
+
+/* ---- drafts waiting for a check ---- */
+V.drafts = { title: 'Drafts to check', tab: 'home', keep: true, mount: function () { return '<div id="dl"></div>'; }, paint: function () {
+  var D = S.drafts, el = $('#dl');
+  if (!D.length) { el.innerHTML = '<div class="okbox">No drafts waiting. Spoken entries show up here for the team to check.</div><button class="big" data-act="go" data-v="speak" style="margin-top:1rem">Speak an entry</button>'; return; }
+  var ready = D.filter(function (d) { return !draftMiss(d).length; }).length;
+  el.innerHTML = '<p class="sub">Check each one, fix anything wrong, then save. Saved drafts change stock or prices like a normal entry and show in History.</p>' +
+    (ready > 1 ? '<button class="pri big" data-act="dsaveall" style="margin-bottom:1rem">Save all ' + ready + ' ready drafts</button>' : '') +
+    '<div class="stack">' + D.map(draftCard).join('') + '</div>';
+} };
+function draftVal(d) { var e = S.dedit[d.d] || {}; return { a: e.a != null ? e.a : d.a, id: e.id != null ? e.id : d.id, v: e.v != null ? e.v : d.v, s: e.s != null ? e.s : d.s, q: e.q || '' }; }
+function draftMiss(d) {
+  var x = draftVal(d), m = [], v = x.v === '' || x.v == null ? NaN : +x.v;
+  if (!x.a) m.push('what happened'); if (!x.id || !S.items[x.id]) m.push('which product');
+  if (x.a === 'Price' ? !(v > 0) : !(v >= 0) || (x.a !== 'Counted' && v < 1)) m.push(x.a === 'Price' ? 'the price' : 'how many');
+  return m;
+}
+function draftCard(d) {
+  var x = draftVal(d), p = x.id && S.items[x.id], miss = draftMiss(d), k = esc(d.d), alts;
+  if (!p) {
+    var guess = x.q ? list().filter(function (q) { return match(q, x.q); }).slice(0, 6).map(function (q) { return q.id; }) : ((Voice.parse(d.heard, list(), suppliers())[0] || {}).alts || []);
+    alts = '<div class="fld"><span>Which product?</span><div class="chips">' + guess.map(function (id) { return '<button class="chip" data-act="dpick" data-d="' + k + '" data-id="' + esc(id) + '">' + esc(S.items[id].n) + '<i>' + esc(S.items[id].c) + '</i></button>'; }).join('') + '</div>' +
+      '<input data-dq="' + k + '" type="search" placeholder="Search for the product" value="' + esc(x.q) + '" autocomplete="off"></div>';
+  }
+  return '<div class="card draft' + (miss.length ? '' : ' ok') + '" id="dc-' + k + '"><p class="heard">"' + esc(d.heard) + '" · ' + esc(d.who) + ' · ' + esc(when(d.at)) + '</p>' +
+    '<div class="chips">' + ['Sold', 'Received', 'Counted', 'Price'].map(function (a) { return '<button class="chip" data-act="da" data-d="' + k + '" data-a="' + a + '" aria-pressed="' + (x.a === a) + '">' + (a === 'Counted' ? 'Count' : a) + '</button>'; }).join('') + '</div>' +
+    (p ? '<div class="row2" style="align-items:center"><p style="margin:0;flex:3 1 12rem"><b>' + esc(p.n) + '</b><br><span class="hint">' + esc(p.c) + ' · ' + (p.q == null ? 'not counted' : Math.max(0, p.q) + ' on the shelf') + ' · ' + (p.p ? rs(p.p) : 'no price') + '</span></p><button class="ghost" data-act="dchange" data-d="' + k + '" style="flex:1 1 7rem">Change</button></div>' : alts) +
+    '<div class="two"><label class="fld"><span>' + (x.a === 'Price' ? 'New buying price (₹)' : x.a === 'Counted' ? 'How many on the shelf' : 'How many') + '</span><input data-dv="' + k + '" type="number" inputmode="decimal" min="0" value="' + esc(x.v == null ? '' : x.v) + '"></label>' +
+    (x.a === 'Price' ? '<label class="fld"><span>Bought from</span><input data-ds="' + k + '" list="sups" value="' + esc(x.s) + '" autocomplete="off"></label>' : '') + '</div>' +
+    '<p class="' + (miss.length ? 'miss' : 'ready') + '" style="margin:0">' + (miss.length ? 'Missing: ' + esc(miss.join(', ')) : 'Ready to save') + '</p>' +
+    '<div class="row2"><button class="pri" data-act="dsave" data-d="' + k + '"' + (miss.length ? ' disabled' : '') + '>Save</button><button class="ghost" data-act="ddiscard" data-d="' + k + '">Discard</button></div></div>';
+}
+function redrawDraft(id) { var d = S.drafts.filter(function (x) { return x.d === id; })[0], el = document.getElementById('dc-' + id); if (d && el) { var f = document.activeElement, sel = f && (f.dataset.dq || f.dataset.dv || f.dataset.ds) ? f.getAttribute('data-dq') != null ? '[data-dq="' + id + '"]' : f.getAttribute('data-dv') != null ? '[data-dv="' + id + '"]' : '[data-ds="' + id + '"]' : null, pos = f && f.selectionStart; el.outerHTML = draftCard(d); if (sel) { var n = $(sel); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } } } }
+function approve(ids) {
+  var items = ids.map(function (id) { var d = S.drafts.filter(function (x) { return x.d === id; })[0], x = draftVal(d); return { d: id, a: x.a, id: x.id, v: x.v === '' ? '' : +x.v, s: normSup(x.s) }; });
+  return server('approveDrafts', items).then(function (s) { ids.forEach(function (id) { delete S.dedit[id]; }); toast(s.saved ? 'Saved ' + s.saved + ' entr' + (s.saved > 1 ? 'ies' : 'y') + '.' + (s.problems.length ? ' ' + s.problems.length + ' still need a look.' : '') : (s.problems[0] || 'Nothing saved.'), s.done); render(); });
+}
+
+/* ---- history ---- */
+var TAG = { Sold: 'Sold', Received: 'Received', Counted: 'Counted', Price: 'Price', Added: 'Added', Edited: 'Edited', Deleted: 'Deleted', Checked: 'Checked', Undo: 'Undo' };
+function line(e) { if (e.a === 'Sold' || e.a === 'Received') return e.a + ' ' + e.q + ' × ' + e.n; if (e.a === 'Counted') return 'Counted ' + e.n + ': ' + e.q; if (e.a === 'Price') return e.n + ': ' + e.note; return e.a + ' ' + e.n + (e.note ? ' (' + e.note + ')' : ''); }
+V.history = { title: 'History', mount: function () {
+  var F = { all: 'All', Sold: 'Sales', Received: 'Received', Counted: 'Counts', Price: 'Prices' }, f = S.p.f || 'all';
+  return '<div class="chips" style="margin-bottom:.5rem">' + Object.keys(F).map(function (k) { return '<button class="chip" data-act="hf" data-f="' + k + '" aria-pressed="' + (f === k) + '">' + F[k] + '</button>'; }).join('') + '</div><p class="hint">The full record is in the Log tab of the Google Sheet.</p><div id="hl"></div>';
+}, paint: function () {
+  var f = S.p.f || 'all', E = S.log.filter(function (e) { return f === 'all' || e.a === f; }), last = '';
+  $('#hl').innerHTML = E.length ? E.slice(0, S.p.n || 100).map(function (e) {
+    var d = new Date(e.at), k = dayId(d), head = ''; if (k !== last) { last = k; head = '<h3 class="cath">' + esc(d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })) + '</h3>'; }
+    var can = ['Sold', 'Received', 'Counted', 'Price'].indexOf(e.a) >= 0 && !e.u;
+    return head + '<div class="li' + (e.u ? ' gone' : '') + '" style="cursor:default"><span class="tag t-' + esc(e.a) + '">' + (TAG[e.a] || esc(e.a)) + '</span><span class="pn"><b>' + esc(line(e)) + '</b><small>' + esc(d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) + (e.who ? ' · by ' + esc(e.who) : '') + (e.u ? ' · ' + esc(e.u) : '') + '</small></span>' + (can ? '<button data-act="void" data-r="' + e.r + '" style="margin-left:auto">Undo</button>' : '') + '</div>';
+  }).join('') + (E.length > (S.p.n || 100) ? '<button style="width:100%;margin-top:.75rem" data-act="more">Show more</button>' : '') : '<p class="empty">Nothing here yet.</p>';
+} };
+
+/* ======== fingerprint / Face ID (a lock on this phone; the PIN stays the real key) ======== */
+function bioSupported() {
+  if (!window.PublicKeyCredential || !navigator.credentials || !PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) return Promise.resolve(false);
+  return PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function () { return false; });
+}
+function rand(n) { var a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
+function b64u(buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function unb64u(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+function bioEnroll() {
+  return navigator.credentials.create({ publicKey: { challenge: rand(32), rp: { name: 'Shop stock' }, user: { id: rand(16), name: S.mobile || S.me, displayName: S.me || 'Shop staff' },
+    pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], timeout: 60000, attestation: 'none',
+    authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' } } })
+    .then(function (c) { return b64u(c.rawId); });
+}
+function bioCheck() {
+  var id = store.get(K.bio);
+  return navigator.credentials.get({ publicKey: { challenge: rand(32), allowCredentials: [{ type: 'public-key', id: unb64u(id), transports: ['internal', 'hybrid'] }], userVerification: 'required', timeout: 60000 } });
+}
+function turnOnBio(errSel) {
+  return bioEnroll().then(function (id) {
+    return call('rememberDevice', S.token).then(function () { store.set(K.bio, id); });
+  }).catch(function (e) {
+    var el = $(errSel); if (el) el.textContent = e && e.name === 'NotAllowedError' ? 'Cancelled. You can turn it on later from Home.' : 'Couldn\'t turn it on: ' + (e.message || e);
+    throw e;
+  });
+}
+
+/* ======== starting up ======== */
+function signedOut() {
+  var t = S.token; S.token = ''; S.loaded = false; store.set(K.token, ''); store.set(K.bio, '');
+  if (t) call('logout', t).catch(function () {});
+  $('#sync').hidden = true; go('signin', {}, true);
+}
+function enter() {
+  $('#sync').hidden = false; sync(); go('home', {}, true); refresh();
+  var l = S.launch; S.launch = '';
+  if (l === 'speak') go('speak'); else if (l === 'sold') go('pick', { a: 'Sold' }); else if (l === 'drafts') go('drafts');
+}
+function boot() {
+  if (!API_URL) { go('setup', {}, true); return; }
+  if (!S.token) { go('signin', {}, true); return; }
+  if (store.get(K.bio)) { go('unlock', {}, true); setTimeout(function () { if (S.v === 'unlock' && !/iphone|ipad|ipod/i.test(navigator.userAgent)) unlock(); }, 400); return; }
+  enter();
+}
+function unlock() {
+  var err = $('#u-err'); if (err) err.textContent = '';
+  bioCheck().then(enter, function (e) { var el = $('#u-err'); if (el) el.textContent = e && e.name === 'NotAllowedError' ? 'Not unlocked. Try again, or sign in with your PIN.' : 'Fingerprint / Face ID didn\'t work here. Sign in with your PIN.'; });
+}
+function signIn(e) {
+  if (e) e.preventDefault();
+  var mob = $('#l-mob').value.replace(/\D/g, '').slice(-10), pin = $('#l-pin').value.trim(), err = $('#l-err'), btn = $('#l-go');
+  if (mob.length < 10) { err.textContent = 'Type your 10-digit mobile number.'; return; }
+  if (pin.length < 4) { err.textContent = 'Type your PIN.'; return; }
+  btn.disabled = true; btn.textContent = 'Checking…'; err.textContent = '';
+  call('login', mob, pin).then(function (r) {
+    S.token = r.token; S.me = r.name; S.mobile = r.mobile;
+    store.set(K.token, r.token); store.set(K.name, r.name); store.set(K.mobile, r.mobile);
+    bioSupported().then(function (ok) { if (ok && !store.get(K.bio)) go('bio', {}, true); else enter(); });
+  }, function (e2) { btn.disabled = false; btn.textContent = 'Sign in'; err.textContent = String(e2.message || e2).replace('NOT_CONNECTED', 'This app is not connected to the shop sheet yet.'); });
+}
+
+/* ======== taps ======== */
+var tt;
+function toast(msg, undo) { var el = $('#toast'); el.innerHTML = '<span>' + esc(msg) + '</span>' + (undo && undo.length ? '<button data-act="undotoast">Undo</button>' : ''); S.undo = undo && undo.length ? undo : null; el.hidden = false; clearTimeout(tt); tt = setTimeout(function () { el.hidden = true; S.undo = null; }, undo ? 8000 : 4500); }
+function arm(b, fn, label) { if (b.dataset.armed) { delete b.dataset.armed; fn(); return; } b.dataset.armed = '1'; var old = b.textContent; b.textContent = label; setTimeout(function () { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = old; } }, 4000); }
+function stepInput(sel, d) { var i = $(sel); i.value = Math.max(0, Math.round(+i.value || 0) + d); i.dispatchEvent(new Event('input', { bubbles: true })); }
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-act]'); if (!b) return;
+  var a = b.dataset.act, d = b.dataset;
+  if (a === 'tab') go(d.v);
+  else if (a === 'back') history.back();
+  else if (a === 'mic') micToggle();
+  else if (a === 'mkdrafts') { var Ls = heardLines(); if (!Ls.length) return; b.disabled = true; if (REC) REC.stop();
+    server('saveDrafts', Ls.map(function (l) { return { heard: l.heard, a: l.a, id: l.id, v: l.v == null ? '' : l.v, s: l.s }; })).then(function () { S.p.text = ''; toast('Saved as drafts. Check them below.'); go('drafts', {}, true); }, function () { b.disabled = false; }); }
+  else if (a === 'da') { (S.dedit[d.d] = S.dedit[d.d] || {}).a = d.a; redrawDraft(d.d); }
+  else if (a === 'dpick') { var e2 = (S.dedit[d.d] = S.dedit[d.d] || {}); e2.id = d.id; e2.q = ''; redrawDraft(d.d); }
+  else if (a === 'dchange') { var e3 = (S.dedit[d.d] = S.dedit[d.d] || {}); e3.id = ''; redrawDraft(d.d); var qi = $('[data-dq="' + d.d + '"]'); if (qi) qi.focus(); }
+  else if (a === 'dsave') { b.disabled = true; approve([d.d]).catch(function () { b.disabled = false; }); }
+  else if (a === 'dsaveall') { b.disabled = true; approve(S.drafts.filter(function (x) { return !draftMiss(x).length; }).map(function (x) { return x.d; })).catch(function () { b.disabled = false; }); }
+  else if (a === 'ddiscard') arm(b, function () { delete S.dedit[d.d]; server('discardDrafts', [d.d]).then(function () { toast('Draft discarded.'); render(); }, function () {}); }, 'Tap again to discard');
+  else if (a === 'go') go(d.v);
+  else if (a === 'refresh') refresh();
+  else if (a === 'saveapi') { var u = $('#api').value.trim(); if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(u)) { toast('That doesn\'t look like a web app link. It ends with /exec.'); return; } store.set(K.api, u); API_URL = u; boot(); }
+  else if (a === 'unlock') unlock();
+  else if (a === 'usepin') { store.set(K.bio, ''); store.set(K.token, ''); S.token = ''; go('signin', {}, true); }
+  else if (a === 'bioon') { b.disabled = true; turnOnBio('#b-err').then(enter, function () { b.disabled = false; }); }
+  else if (a === 'bioskip') enter();
+  else if (a === 'bioturn') { turnOnBio('#h-me').then(function () { toast('Fingerprint / Face ID is on for this phone.'); paint(); }, function () {}); }
+  else if (a === 'signout') arm(b, signedOut, 'Tap again to sign out');
+  else if (a === 'install') { if (S.install) { S.install.prompt(); S.install = null; paint(); } }
+  else if (a === 'flow') { if (!S.loaded) return; go('pick', { a: d.a }); }
+  else if (a === 'flowp') go('qty', { a: d.a, id: S.p.id });
+  else if (a === 'cat') { S.p.cat = d.c || ''; S.p.q = ''; var q = $('#q'); if (q) q.value = ''; try { history.replaceState({ v: S.v, p: S.p }, '', '#' + S.v); } catch (x) {} paint(); window.scrollTo(0, 0); }
+  else if (a === 'pickone') go('qty', { a: S.p.a, id: d.id });
+  else if (a === 'open') go('product', { id: d.id });
+  else if (a === 'inc' || a === 'dec') { stepInput('#v', a === 'inc' ? 1 : -1); }
+  else if (a === 'setq') { $('#v').value = d.n; S.p.asked = false; checkQty(false); }
+  else if (a === 'supp') { $('#sup').value = d.s; $$('[data-act=supp]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); }
+  else if (a === 'save') saveQty();
+  else if (a === 'undodone') { b.disabled = true; server('undo', S.p.rows).then(function () { S.p.undone = true; render(); }, function () { b.disabled = false; }); }
+  else if (a === 'undotoast') { var u2 = S.undo; S.undo = null; $('#toast').hidden = true; if (u2) server('undo', u2).then(function () { toast('Undone.'); }, function () {}); }
+  else if (a === 'void') arm(b, function () { server('undo', [+d.r]).then(function () { toast('Undone.'); }, function () {}); }, 'Sure?');
+  else if (a === 'hf') { S.p.f = d.f; S.p.n = 100; render(); }
+  else if (a === 'more') { S.p.n = (S.p.n || 100) + 100; paint(); }
+  else if (a === 'csave') { var L = Object.keys(S.p.counts).filter(function (id) { return S.items[id]; }).map(function (id) { return { id: id, q: Math.max(0, Math.round(+S.p.counts[id])) }; }); if (!L.length) return; b.disabled = true;
+    server('countMany', L).then(function (s) { S.p.counts = {}; $$('[data-cid]').forEach(function (x) { x.value = ''; }); countBar(); toast('Saved ' + L.length + ' count' + (L.length > 1 ? 's' : '') + '.', s.done); }, function () { countBar(); }); }
+  else if (a === 'cclear') { S.p.counts = {}; $$('[data-cid]').forEach(function (x) { x.value = ''; }); countBar(); }
+  else if (a === 'okcheck') server('markChecked', S.p.id).then(function () { toast('Marked as checked.'); render(); }, function () {});
+  else if (a === 'minc' || a === 'mdec') stepInput('#wm', a === 'minc' ? 1 : -1);
+  else if (a === 'edit') go('add', { edit: S.p.id });
+  else if (a === 'del') arm(b, function () { var n = nm(S.p.id); server('deleteProduct', S.p.id).then(function () { toast('Deleted ' + n + '.'); go('products', {}, true); }, function () {}); }, 'Tap again to delete');
+  else if (a === 'add') go('add', {});
+  else if (a === 'fixw') { var n1 = $('#a-n'); n1.value = Smart.applySpelling(n1.value, [{ from: d.from, to: d.to }]); addHelp(); }
+  else if (a === 'fixall') { var n2 = $('#a-n'); n2.value = Smart.applySpelling(n2.value, Smart.spelling(n2.value, S.vocab)); addHelp(); }
+  else if (a === 'acat') { $('#a-c').value = d.c; S.p.userCat = true; S.p.asked = false; addHelp(); }
+  else if (a === 'acats') { var c1 = $('#a-c'); c1.value = ''; S.p.userCat = true; c1.focus(); if (c1.showPicker) try { c1.showPicker(); } catch (x) {} addHelp(); }
+  else if (a === 'asup') { $('#a-s').value = d.s; }
+  else if (a === 'tmove') { var t = tidyList().filter(function (x) { return x.key === d.k; })[0]; if (t) server('bulkEdit', [{ id: t.id, c: t.to }]).then(function () { toast('Moved to ' + t.to + '.'); }, function () {}); }
+  else if (a === 'tkeep') server('dismissTidy', [d.k]).then(function () { toast('OK, kept as it is.'); }, function () {});
+  else if (a === 'tall') { S.p.all = true; paint(); }
+  else if (a === 'tfixall') { var T = tidyList().filter(function (x) { return x.type === 'name'; }); b.disabled = true; server('bulkEdit', T.map(function (x) { return { id: x.id, n: x.to }; })).then(function () { toast('Fixed ' + T.length + ' names.'); }, function () { b.disabled = false; }); }
+  else if (a === 'tkeepall') server('dismissTidy', tidyList().filter(function (x) { return x.type === 'name'; }).map(function (x) { return x.key; })).then(function () { toast('OK, kept as they are.'); }, function () {});
+});
+document.addEventListener('input', function (e) {
+  var t = e.target;
+  if (t.id === 'q') { S.p.q = t.value; S.p.cat = ''; try { history.replaceState({ v: S.v, p: S.p }, '', '#' + S.v); } catch (x) {} if (S.loaded) V[S.v].paint(); }
+  else if (t.id === 'heard') { clearTimeout(helpT); helpT = setTimeout(preview, 300); }
+  else if (t.dataset && t.dataset.dq != null) { var id1 = t.dataset.dq; (S.dedit[id1] = S.dedit[id1] || {}).q = t.value; clearTimeout(helpT); helpT = setTimeout(function () { redrawDraft(id1); }, 300); }
+  else if (t.dataset && t.dataset.dv != null) { var id2 = t.dataset.dv; (S.dedit[id2] = S.dedit[id2] || {}).v = t.value; clearTimeout(helpT); helpT = setTimeout(function () { redrawDraft(id2); }, 500); }
+  else if (t.dataset && t.dataset.ds != null) { (S.dedit[t.dataset.ds] = S.dedit[t.dataset.ds] || {}).s = t.value; }
+  else if (t.id === 'v') { S.p.asked = false; $('#check').innerHTML = ''; $('#save').textContent = ACT[S.p.a].save; }
+  else if (t.dataset && t.dataset.cid) { var v = t.value.trim(); if (v === '' || !(+v >= 0)) delete S.p.counts[t.dataset.cid]; else S.p.counts[t.dataset.cid] = v; countBar(); }
+  else if (t.id === 'a-n' || t.id === 'a-c') { if (t.id === 'a-c') S.p.userCat = true; S.p.asked = false; $('#a-check').innerHTML = ''; clearTimeout(helpT); helpT = setTimeout(addHelp, 250); }
+  else if (t.id === 'wm') { clearTimeout(helpT); var id = S.p.id; helpT = setTimeout(function () { var v2 = Math.max(0, Math.round(+t.value || 0)); if (S.items[id] && v2 !== minOf(id)) server('setWarn', id, v2).catch(function () {}); }, 900); }
+});
+document.addEventListener('submit', function (e) { e.preventDefault(); if (e.target.id === 'f-signin') signIn(e); else if (e.target.id === 'f-add') saveAdd(); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'v') { e.preventDefault(); saveQty(); } });
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); S.install = e; if (S.v === 'home') paint(); });
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && S.loaded && Date.now() - S.lastAt > 30000) refresh(); });
+setInterval(function () { if (document.visibilityState === 'visible' && S.loaded && !S.busy && ['home', 'products', 'history', 'reorder', 'check', 'tidy'].indexOf(S.v) >= 0 && Date.now() - S.lastAt > 60000) refresh(); }, 15000);
+window.ShopStock = { go: function (v, p) { if (S.loaded) go(v, p || {}); } };   // lets a link or test open a screen
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
+boot();
+})();
+</script>
+</body>
+</html>
